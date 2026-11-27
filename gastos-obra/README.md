@@ -22,3 +22,13 @@ Abrí `index.html` en el navegador. Para dictar con el botón 🎤 usá **Chrome
 Para tenerla como app en el celular, publicala con https (por ejemplo GitHub Pages) y elegí "Agregar a la pantalla de inicio". Así también funciona sin conexión.
 
 Los datos se guardan **en el dispositivo** (en el navegador). Usá "Descargar copia de seguridad" de vez en cuando para no perderlos.
+
+## Versión para celular (publicada en claude.ai)
+
+La carpeta `movil/` tiene la versión que se publica como página en claude.ai, con los datos guardados en la nube de tu cuenta, así que los ves desde cualquier dispositivo.
+`gastos-obra.html` se arma uniendo las partes:
+
+```
+cd gastos-obra/movil
+{ cat head.html; echo '<script>'; cat ../parser.js; echo '</script>'; echo '<script>'; cat app.js; echo '</script>'; } > gastos-obra.html
+```
