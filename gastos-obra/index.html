@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c2410c">
+  <title>Gastos de Obra</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Gastos de Obra</h1>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="materiales" role="tab">🧱 Materiales</button>
+      <button class="tab" data-tab="albanil" role="tab">👷 Albañil</button>
+      <button class="tab" data-tab="resumen" role="tab">📊 Resumen</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ===================== MATERIALES ===================== -->
+    <section id="tab-materiales" class="panel active">
+      <div class="card">
+        <h2>Nuevo gasto de materiales</h2>
+        <p class="hint">Escribí o dictá el gasto, por ejemplo:<br>
+          <em>“10 bolsas de cemento 85 mil en efectivo en corralón Pérez”</em></p>
+        <div class="quick">
+          <textarea id="mat-texto" rows="2" placeholder="Escribí el gasto o tocá el micrófono…"></textarea>
+          <button class="mic" data-target="mat" title="Dictar por audio" aria-label="Dictar por audio">🎤</button>
+        </div>
+        <p class="mic-status" id="mat-mic-status"></p>
+
+        <form id="mat-form" class="form" autocomplete="off">
+          <label>Descripción
+            <input name="descripcion" required placeholder="Ej: 10 bolsas de cemento">
+          </label>
+          <div class="row">
+            <label>Monto ($)
+              <input name="monto" type="number" inputmode="decimal" min="0" step="0.01" required>
+            </label>
+            <label>Fecha
+              <input name="fecha" type="date" required>
+            </label>
+          </div>
+          <div class="row">
+            <label>Forma de pago
+              <select name="metodo" required></select>
+            </label>
+            <label>Proveedor
+              <input name="proveedor" placeholder="Opcional">
+            </label>
+          </div>
+          <input type="hidden" name="id">
+          <div class="actions">
+            <button type="submit" class="primary">Registrar gasto</button>
+            <button type="button" class="secondary cancel-edit" hidden>Cancelar edición</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="list-head">
+          <h2>Gastos registrados</h2>
+          <select class="filtro-mes" data-target="mat"></select>
+        </div>
+        <div class="totales" id="mat-totales"></div>
+        <ul class="lista" id="mat-lista"></ul>
+      </div>
+    </section>
+
+    <!-- ===================== ALBAÑIL ===================== -->
+    <section id="tab-albanil" class="panel">
+      <div class="card">
+        <h2>Nuevo pago al albañil</h2>
+        <p class="hint">Escribí o dictá el pago, por ejemplo:<br>
+          <em>“pago semana a Juan 150 mil por transferencia”</em></p>
+        <div class="quick">
+          <textarea id="alb-texto" rows="2" placeholder="Escribí el pago o tocá el micrófono…"></textarea>
+          <button class="mic" data-target="alb" title="Dictar por audio" aria-label="Dictar por audio">🎤</button>
+        </div>
+        <p class="mic-status" id="alb-mic-status"></p>
+
+        <form id="alb-form" class="form" autocomplete="off">
+          <div class="row">
+            <label>Albañil
+              <input name="albanil" list="albaniles" required placeholder="Nombre">
+              <datalist id="albaniles"></datalist>
+            </label>
+            <label>Concepto
+              <input name="concepto" list="conceptos" placeholder="Semana, adelanto…">
+              <datalist id="conceptos">
+                <option value="Pago semanal"><option value="Adelanto"><option value="Pago por tarea"><option value="Jornales"><option value="Saldo final">
+              </datalist>
+            </label>
+          </div>
+          <div class="row">
+            <label>Monto ($)
+              <input name="monto" type="number" inputmode="decimal" min="0" step="0.01" required>
+            </label>
+            <label>Fecha
+              <input name="fecha" type="date" required>
+            </label>
+          </div>
+          <label>Forma de pago
+            <div class="radios">
+              <label class="radio"><input type="radio" name="metodo" value="Efectivo" checked> 💵 Efectivo</label>
+              <label class="radio"><input type="radio" name="metodo" value="Transferencia"> 🏦 Transferencia</label>
+            </div>
+          </label>
+          <input type="hidden" name="id">
+          <div class="actions">
+            <button type="submit" class="primary">Registrar pago</button>
+            <button type="button" class="secondary cancel-edit" hidden>Cancelar edición</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="list-head">
+          <h2>Pagos registrados</h2>
+          <select class="filtro-mes" data-target="alb"></select>
+        </div>
+        <div class="totales" id="alb-totales"></div>
+        <ul class="lista" id="alb-lista"></ul>
+      </div>
+    </section>
+
+    <!-- ===================== RESUMEN ===================== -->
+    <section id="tab-resumen" class="panel">
+      <div class="card">
+        <div class="list-head">
+          <h2>Resumen de la obra</h2>
+          <select class="filtro-mes" data-target="res"></select>
+        </div>
+        <div id="resumen"></div>
+      </div>
+      <div class="card">
+        <h2>Datos</h2>
+        <p class="hint">Los datos se guardan en este dispositivo. Hacé copias de seguridad cada tanto.</p>
+        <div class="actions wrap">
+          <button class="secondary" id="exp-csv-mat">Exportar materiales (CSV)</button>
+          <button class="secondary" id="exp-csv-alb">Exportar albañil (CSV)</button>
+          <button class="secondary" id="exp-json">Descargar copia de seguridad</button>
+          <label class="secondary file-btn">Restaurar copia
+            <input type="file" id="imp-json" accept="application/json,.json" hidden>
+          </label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
