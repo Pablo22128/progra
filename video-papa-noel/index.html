@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saludo de Papá Noel personalizado</title>
-<meta name="claude:search" content="Generador de videos navideños personalizados: escribís el nombre de un niño o niña y Papá Noel animado lo saluda por su nombre, con nieve, trineo, renos y música de Jingle Bells. Permite generar muchos nombres de una vez y descargar los videos en MP4 o WebM, o todos juntos en un ZIP. Tarjeta de Navidad animada, saludo de Santa Claus.">
+<meta name="claude:search" content="Generador de videos navideños personalizados: escribís el nombre de un niño o niña y Papá Noel animado lo saluda por su nombre con voz propia generada en el navegador, con nieve, trineo, renos y música de Jingle Bells. Permite generar muchos nombres de una vez y descargar los videos en MP4 o WebM, o todos juntos en un ZIP. Tarjeta de Navidad animada, saludo de Santa Claus.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
@@ -1314,13 +1314,18 @@
     cfg.tl = buildTimeline(clips);
   }
 
+  // En la vista de Claude la página no puede bajar el modelo de voz.
+  const VOZ_NO_DISPONIBLE = window.claude
+    ? 'La voz automática no funciona en la vista de Claude: descargá index.html y abrilo con doble clic en Chrome o Edge.'
+    : 'No se pudo descargar la voz automática. Revisá la conexión a internet y probá de nuevo.';
+
   // Igual que prepareVoice, pero si la voz falla sigue sin voz y avisa.
   let voiceFailWarned = false;
   async function prepareVoiceSafe(cfg) {
     try { await prepareVoice(cfg); return true; }
     catch (e) {
       console.error(e);
-      if (!voiceFailWarned) notify('No se pudo cargar la voz automática (revisá la conexión). El video se genera sin voz.');
+      if (!voiceFailWarned) notify(VOZ_NO_DISPONIBLE + ' Este video se genera sin voz.');
       voiceFailWarned = true;
       cfg.tl = buildTimeline(null);
       return false;
@@ -1878,7 +1883,7 @@
     el.classList.remove('grabando');
     if (v.state === 'loading') el.textContent = `Descargando la voz de Papá Noel… ${Math.round(v.progress * 100)} %`;
     else if (v.state === 'ready') el.textContent = 'Voz lista ✔';
-    else if (v.state === 'error') { el.textContent = 'No se pudo descargar la voz. Revisá la conexión y probá de nuevo.'; el.classList.add('grabando'); }
+    else if (v.state === 'error') { el.textContent = VOZ_NO_DISPONIBLE; el.classList.add('grabando'); }
   };
 
   // Empieza a bajar la voz apenas la persona empieza a usar la app.
@@ -1897,7 +1902,7 @@
     const cfg = getConfig();
     cfg.voiceMode = 'auto';
     try { await prepareVoice(cfg); }
-    catch (e) { notify('No se pudo cargar la voz automática. Revisá la conexión.'); btn.disabled = false; return; }
+    catch (e) { notify(VOZ_NO_DISPONIBLE); btn.disabled = false; return; }
     btn.disabled = false;
     const fx = makeSantaFx(ac, ac.destination);
     let at = ac.currentTime + .1;
