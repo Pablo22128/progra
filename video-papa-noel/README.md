@@ -14,7 +14,11 @@ con un saludo de Papá Noel para el nombre del niño o niña que ingreses, y lo 
 
 ## Voz de Papá Noel
 
-- **Automática (por defecto):** una voz grave generada en el navegador que dice
+- **Mi voz de ElevenLabs:** Papá Noel habla con tu propia voz de ElevenLabs. Cargás tu
+  API key (con permiso de *Text to Speech*) y el ID de la voz (*Voices → My Voices → Copy voice ID*).
+  Se guardan solo en tu navegador. Cada video usa unos 200 caracteres de tus créditos.
+  Funciona abriendo `index.html` en Chrome o Edge (no en la vista de Claude).
+- **Automática gratuita:** una voz grave generada en el navegador que dice
   “¡Jo, jo, jo!”, “¡Hola, querida *Nombre*!”, el mensaje y “¡Feliz Navidad, *Nombre*!”.
   El video se alarga solo si el mensaje es largo, y Papá Noel mueve la boca mientras habla.
   Usa el modelo libre [Piper](https://github.com/rhasspy/piper) `es_MX-ald-medium`

@@ -180,7 +180,8 @@
     <fieldset>
       <legend>🎅 Voz de Papá Noel</legend>
       <select id="modoVoz" aria-label="Voz de Papá Noel">
-        <option value="auto">Automática: dice el nombre y el mensaje</option>
+        <option value="eleven">Mi voz de ElevenLabs: dice el nombre y el mensaje</option>
+        <option value="auto">Automática gratuita: dice el nombre y el mensaje</option>
         <option value="propia">Grabada o subida por vos</option>
         <option value="ninguna">Sin voz (solo texto y música)</option>
       </select>
@@ -190,6 +191,28 @@
           <button type="button" class="secundario chico" id="btnProbarVoz">▶ Escuchar el saludo</button>
         </div>
         <div class="voz-estado" id="autoEstado">La voz se descarga la primera vez que la uses.</div>
+      </div>
+      <div id="panelEleven" hidden>
+        <div class="hint">Papá Noel habla con tu voz de ElevenLabs. Cada video usa unos 200 caracteres de tus créditos. Funciona abriendo este archivo en Chrome o Edge (no en la vista de Claude).</div>
+        <label for="elKey" style="margin-top:10px">API key de ElevenLabs</label>
+        <input type="password" id="elKey" autocomplete="off" spellcheck="false" placeholder="sk_…">
+        <div class="hint">En ElevenLabs: tu perfil → <b>API Keys</b> → crear una con permiso de <b>Text to Speech</b>.</div>
+        <label for="elVoz">ID de la voz</label>
+        <input type="text" id="elVoz" autocomplete="off" spellcheck="false" placeholder="Ej: 21m00Tcm4TlvDq8ikWAM">
+        <div class="hint">En ElevenLabs: <b>Voices</b> → <b>My Voices</b> → tu voz de Papá Noel → <b>Copy voice ID</b>.</div>
+        <label for="elModelo">Modelo</label>
+        <select id="elModelo">
+          <option value="eleven_multilingual_v2">Multilingual v2 (mejor calidad)</option>
+          <option value="eleven_flash_v2_5">Flash v2.5 (más rápido y gasta la mitad)</option>
+        </select>
+        <div class="check">
+          <input type="checkbox" id="elRecordar" checked>
+          <label for="elRecordar" style="margin:0">Recordar en este navegador</label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="secundario chico" id="btnProbarEleven">▶ Escuchar el saludo</button>
+        </div>
+        <div class="voz-estado" id="elEstado">Completá la API key y el ID de la voz.</div>
       </div>
       <div id="panelPropia" hidden>
         <div class="hint">Grabá la voz con el micrófono o subí un audio. Se escucha mientras Papá Noel habla (hasta 12 segundos).</div>
@@ -894,7 +917,7 @@
     { A: 18.0, B: 22.0, mode: 'stretch', k: 'end', lead: .3, tail: 2.2 },
   ];
 
-  function buildTimeline(clips) {
+  function buildTimeline(clips, fx = true) {
     let a = 0;
     const segs = [], voice = [], talk = [];
     for (const g of GUION) {
@@ -903,7 +926,7 @@
       const buf = clips && g.k && clips[g.k];
       if (buf) {
         L = Math.max(span, g.lead + buf.duration + (g.tail ?? .55));
-        voice.push({ buf, at: a + g.lead, fx: true });
+        voice.push({ buf, at: a + g.lead, fx });
         if (g.talk) talk.push([a + g.lead, a + g.lead + buf.duration]);
       }
       segs.push({ ...g, a, L });
@@ -1302,6 +1325,17 @@
       if (voiceBuffer) cfg.tl.voice = [{ buf: voiceBuffer, at: VOICE_START, max: VOICE_MAX }];
       return;
     }
+    if (cfg.voiceMode === 'eleven') {
+      const ac = getAudio();
+      const clips = {
+        laugh: await elevenVoice.speak(ac, '¡Jo, jo, jo!'),
+        greet: await elevenVoice.speak(ac, cfg.spoken.greet),
+        msg: await elevenVoice.speak(ac, cfg.spoken.msg),
+        end: await elevenVoice.speak(ac, cfg.spoken.end),
+      };
+      cfg.tl = buildTimeline(clips, false);   // tu voz ya suena a Papá Noel: sin efectos
+      return;
+    }
     if (cfg.voiceMode !== 'auto') return;
     const ac = getAudio();
     await santaVoice.load();
@@ -1314,6 +1348,46 @@
     cfg.tl = buildTimeline(clips);
   }
 
+  // ---------------------------------------------------------------------------
+  // Voz de ElevenLabs (la voz propia de la persona, por su API)
+  // ---------------------------------------------------------------------------
+  const elevenVoice = {
+    _cache: new Map(),
+    async speak(ac, text) {
+      const key = $('elKey').value.trim();
+      const voice = $('elVoz').value.trim();
+      const model = $('elModelo').value;
+      if (!key || !voice) throw new Error('Falta la API key o el ID de la voz de ElevenLabs');
+      const ck = `${voice}|${model}|${text}`;
+      if (this._cache.has(ck)) return this._cache.get(ck);
+      let r;
+      try {
+        r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`, {
+          method: 'POST',
+          headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+          body: JSON.stringify({ text, model_id: model }),
+        });
+      } catch (e) {
+        throw new Error(window.claude
+          ? 'la vista de Claude no deja conectarse a ElevenLabs; descargá index.html y abrilo en Chrome o Edge'
+          : 'no hay conexión con ElevenLabs');
+      }
+      if (!r.ok) {
+        let detail = '';
+        try { const j = await r.json(); detail = (j.detail && (j.detail.message || j.detail.status)) || ''; } catch (e) { /* sin detalle */ }
+        const why = r.status === 401 ? 'la API key no es válida o no tiene permiso de Text to Speech'
+          : r.status === 404 ? 'no existe una voz con ese ID en tu cuenta'
+          : r.status === 429 ? 'demasiados pedidos seguidos; esperá un momento'
+          : r.status === 402 || /quota|credit/i.test(detail) ? 'no te quedan créditos suficientes'
+          : `error ${r.status}`;
+        throw new Error(why + (detail ? ` (${detail})` : ''));
+      }
+      const buf = await ac.decodeAudioData(await r.arrayBuffer());
+      this._cache.set(ck, buf);
+      return buf;
+    },
+  };
+
   // En la vista de Claude la página no puede bajar el modelo de voz.
   const VOZ_NO_DISPONIBLE = window.claude
     ? 'La voz automática no funciona en la vista de Claude: descargá index.html y abrilo con doble clic en Chrome o Edge.'
@@ -1325,7 +1399,10 @@
     try { await prepareVoice(cfg); return true; }
     catch (e) {
       console.error(e);
-      if (!voiceFailWarned) notify(VOZ_NO_DISPONIBLE + ' Este video se genera sin voz.');
+      const msg = cfg.voiceMode === 'eleven'
+        ? `No se pudo usar tu voz de ElevenLabs: ${e.message}.`
+        : VOZ_NO_DISPONIBLE;
+      if (!voiceFailWarned) notify(msg + ' Este video se genera sin voz.');
       voiceFailWarned = true;
       cfg.tl = buildTimeline(null);
       return false;
@@ -1453,7 +1530,7 @@
     if (playing) { playing.stop('usuario'); return; }
     await getAudio().resume();
     const cfg = getConfig();
-    if (cfg.voiceMode === 'auto' && santaVoice.state !== 'ready') {
+    if (cfg.voiceMode === 'eleven' || (cfg.voiceMode === 'auto' && santaVoice.state !== 'ready')) {
       setBusy('record');
       btnPreview.textContent = 'Preparando la voz…';
     }
@@ -1531,7 +1608,7 @@
     progreso.classList.add('visible');
     barra.style.width = '0%';
     const cfg = getConfig();
-    if (cfg.voiceMode === 'auto') progresoTexto.textContent = 'Preparando la voz de Papá Noel…';
+    if (['auto', 'eleven'].includes(cfg.voiceMode)) progresoTexto.textContent = 'Preparando la voz de Papá Noel…';
     await prepareVoiceSafe(cfg);
     progresoTexto.textContent = 'Grabando el video… no cambies de pestaña.';
     const res = await recordVideo(cfg, (p) => { barra.style.width = (p * 100).toFixed(1) + '%'; });
@@ -1583,7 +1660,7 @@
 
   function updateCount() {
     const n = parseNames($('listaNombres').value).length;
-    const secs = n * (DURATION + ($('modoVoz').value === 'auto' ? 8 : 1.5));
+    const secs = n * (DURATION + (['auto', 'eleven'].includes($('modoVoz').value) ? 8 : 1.5));
     const time = n ? (secs < 60 ? `${Math.ceil(secs)} s` : `${Math.ceil(secs / 60)} min`) : '—';
     $('cuentaNombres').textContent = `${n} ${n === 1 ? 'nombre' : 'nombres'} · tiempo estimado: ${time}` +
       (n > MAX_LOTE ? ` · máximo ${MAX_LOTE} por tanda` : '');
@@ -1870,6 +1947,7 @@
   function updateModeUI() {
     const m = $('modoVoz').value;
     $('panelAuto').hidden = m !== 'auto';
+    $('panelEleven').hidden = m !== 'eleven';
     $('panelPropia').hidden = m !== 'propia';
     updateCount();
   }
@@ -1893,25 +1971,56 @@
   ['nombre', 'listaNombres'].forEach(id => $(id).addEventListener('input', warmUpVoice, { once: true }));
 
   let probarSrc = [];
-  $('btnProbarVoz').addEventListener('click', async () => {
-    const btn = $('btnProbarVoz');
+  async function probarVoz(mode, btn, onError) {
     const ac = getAudio(); await ac.resume();
-    probarSrc.forEach(s => { try { s.stop(); } catch (e) { /* nada */ } });
+    probarSrc.forEach(x => { try { x.stop(); } catch (e) { /* nada */ } });
     probarSrc = [];
     btn.disabled = true;
     const cfg = getConfig();
-    cfg.voiceMode = 'auto';
+    cfg.voiceMode = mode;
     try { await prepareVoice(cfg); }
-    catch (e) { notify(VOZ_NO_DISPONIBLE); btn.disabled = false; return; }
+    catch (e) { console.error(e); onError(e); btn.disabled = false; return false; }
     btn.disabled = false;
-    const fx = makeSantaFx(ac, ac.destination);
+    const fx = mode === 'auto' ? makeSantaFx(ac, ac.destination) : ac.destination;
     let at = ac.currentTime + .1;
     for (const v of cfg.tl.voice.slice(0, 3)) {
       const src = ac.createBufferSource(); src.buffer = v.buf; src.connect(fx);
       src.start(at); probarSrc.push(src);
       at += v.buf.duration + .35;
     }
+    return true;
+  }
+  $('btnProbarVoz').addEventListener('click', () => probarVoz('auto', $('btnProbarVoz'), () => notify(VOZ_NO_DISPONIBLE)));
+  $('btnProbarEleven').addEventListener('click', async () => {
+    const el = $('elEstado');
+    el.classList.remove('grabando');
+    el.textContent = 'Generando con ElevenLabs…';
+    const ok = await probarVoz('eleven', $('btnProbarEleven'), (e) => {
+      el.textContent = `No funcionó: ${e.message}.`; el.classList.add('grabando');
+    });
+    if (ok) { el.textContent = 'Tu voz funciona ✔'; saveEleven(); }
   });
+
+  // Datos de ElevenLabs: solo en este navegador (localStorage), nunca en el archivo.
+  const EL_KEY = 'papaNoel.eleven';
+  function saveEleven() {
+    try {
+      if ($('elRecordar').checked) {
+        localStorage.setItem(EL_KEY, JSON.stringify({ key: $('elKey').value.trim(), voice: $('elVoz').value.trim(), model: $('elModelo').value }));
+      } else localStorage.removeItem(EL_KEY);
+    } catch (e) { /* almacenamiento no disponible */ }
+  }
+  ['elKey', 'elVoz', 'elModelo', 'elRecordar'].forEach(id => $(id).addEventListener('change', saveEleven));
+  try {
+    const saved = JSON.parse(localStorage.getItem(EL_KEY) || 'null');
+    if (saved && saved.key && saved.voice) {
+      $('elKey').value = saved.key; $('elVoz').value = saved.voice;
+      if (saved.model) $('elModelo').value = saved.model;
+      $('elEstado').textContent = 'Datos guardados en este navegador.';
+    }
+  } catch (e) { /* sin datos guardados */ }
+  // Si no hay voz de ElevenLabs configurada, arranca con la voz gratuita.
+  if (!$('elKey').value) $('modoVoz').value = 'auto';
 
   // Primer cuadro
   updateModeUI();
@@ -1920,7 +2029,7 @@
 
   // Para pruebas automáticas
   updateCount();
-  window.__papaNoel = { render: (t) => render(t, getConfig()), DURATION, makeZip, santaVoice, prepareVoice, getConfig, santaLaugh, getAudio };
+  window.__papaNoel = { render: (t) => render(t, getConfig()), DURATION, makeZip, santaVoice, elevenVoice, prepareVoice, getConfig, santaLaugh, getAudio };
 })();
 </script>
 </body>
