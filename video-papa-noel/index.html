@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saludo de Papá Noel personalizado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rojo: #c8102e;
+    --rojo-osc: #8e0b20;
+    --verde: #1f6b3a;
+    --oro: #f5c542;
+    --fondo: #0d1b2a;
+    --tarjeta: #ffffff;
+    --texto: #1d2433;
+    --suave: #5b6475;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Nunito, "Trebuchet MS", sans-serif;
+    color: var(--texto);
+    background: radial-gradient(circle at 20% 0%, #1d3557 0%, var(--fondo) 60%) fixed;
+    min-height: 100vh;
+  }
+  header {
+    text-align: center;
+    color: #fff;
+    padding: 28px 16px 8px;
+  }
+  header h1 {
+    font-family: "Mountains of Christmas", Georgia, serif;
+    font-size: clamp(32px, 5vw, 54px);
+    margin: 0;
+    color: var(--oro);
+    text-shadow: 0 3px 0 var(--rojo-osc), 0 0 24px rgba(245,197,66,.35);
+  }
+  header p { margin: 6px 0 0; opacity: .85; }
+  main {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 20px 16px 48px;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 22px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--tarjeta);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.35);
+  }
+  .card h2 { margin: 0 0 14px; font-size: 19px; }
+  label { display: block; font-weight: 700; font-size: 14px; margin: 14px 0 6px; }
+  label:first-of-type { margin-top: 0; }
+  .hint { font-size: 12.5px; color: var(--suave); margin-top: 5px; line-height: 1.35; }
+  input[type=text], select, textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 16px;
+    padding: 10px 12px;
+    border: 2px solid #d9dee8;
+    border-radius: 10px;
+    outline: none;
+    background: #fbfcfe;
+  }
+  input[type=text]:focus, select:focus, textarea:focus { border-color: var(--rojo); }
+  textarea { resize: vertical; min-height: 84px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 700; font-size: 14px; margin-top: 14px; }
+  input[type=range] { flex: 1; accent-color: var(--rojo); }
+  button, .btn {
+    font: inherit;
+    font-weight: 800;
+    border: 0;
+    border-radius: 12px;
+    padding: 11px 16px;
+    cursor: pointer;
+    transition: transform .08s, filter .15s, opacity .15s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  button:active, .btn:active { transform: scale(.97); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .primario { background: var(--rojo); color: #fff; width: 100%; font-size: 17px; padding: 14px; margin-top: 18px; }
+  .primario:hover:not(:disabled) { filter: brightness(1.1); }
+  .secundario { background: #eef1f6; color: var(--texto); }
+  .secundario:hover:not(:disabled) { background: #e2e7ef; }
+  .verde { background: var(--verde); color: #fff; }
+  .chico { padding: 8px 12px; font-size: 14px; }
+  fieldset { border: 2px dashed #e1e5ee; border-radius: 12px; padding: 10px 12px 12px; margin: 16px 0 0; }
+  legend { font-weight: 800; font-size: 14px; padding: 0 6px; }
+  .voz-estado { font-size: 13px; color: var(--suave); margin-top: 8px; }
+  .grabando { color: var(--rojo); font-weight: 800; }
+  .escenario { position: relative; }
+  canvas#stage {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    display: block;
+    border-radius: 14px;
+    background: #000;
+    box-shadow: 0 10px 30px rgba(0,0,0,.4);
+  }
+  .controles { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .controles button { flex: 1; min-width: 160px; }
+  .progreso { margin-top: 14px; display: none; }
+  .progreso.visible { display: block; }
+  .barra { height: 10px; background: #e7ebf2; border-radius: 99px; overflow: hidden; }
+  .barra > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--rojo), var(--oro)); transition: width .2s linear; }
+  .progreso p { font-size: 13.5px; margin: 6px 0 0; color: var(--suave); }
+  .resultado { display: none; margin-top: 18px; }
+  .resultado.visible { display: block; }
+  .resultado video { width: 100%; border-radius: 12px; background: #000; }
+  .resultado .row { margin-top: 10px; }
+  .aviso { font-size: 13px; background: #fff7e0; border: 1px solid #f3dc9a; border-radius: 10px; padding: 10px 12px; margin-top: 14px; line-height: 1.4; }
+  footer { text-align: center; color: rgba(255,255,255,.55); font-size: 13px; padding-bottom: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Saludo de Papá Noel</h1>
+  <p>Escribí el nombre, mirá la vista previa y descargá el video personalizado.</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. Personalizá el saludo</h2>
+
+    <label for="nombre">Nombre del niño o niña</label>
+    <input type="text" id="nombre" maxlength="30" placeholder="Ej: Sofía" autocomplete="off">
+
+    <label for="genero">Trato</label>
+    <select id="genero">
+      <option value="o">Querido … (niño)</option>
+      <option value="a">Querida … (niña)</option>
+      <option value="">Sin “querido/a”</option>
+    </select>
+
+    <label for="mensaje">Mensaje de Papá Noel</label>
+    <textarea id="mensaje" maxlength="180">Me contaron que este año te portaste muy bien, {nombre}. ¡Ya tengo tu regalo listo en mi trineo!</textarea>
+    <div class="hint">Usá <b>{nombre}</b> para que aparezca el nombre. Máximo 180 caracteres.</div>
+
+    <label for="firma">Firma final</label>
+    <input type="text" id="firma" maxlength="40" value="Con cariño, Papá Noel">
+
+    <div class="check">
+      <input type="checkbox" id="musica" checked>
+      <label for="musica" style="margin:0">Música navideña</label>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <span class="hint" style="margin:0">Volumen</span>
+      <input type="range" id="volumen" min="0" max="1" step="0.05" value="0.7">
+    </div>
+
+    <fieldset>
+      <legend>🎙️ Voz de Papá Noel (opcional)</legend>
+      <div class="hint" style="margin-top:0">Grabá la voz con el micrófono o subí un audio. Se escucha mientras Papá Noel habla (hasta 12 segundos).</div>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="secundario chico" id="btnGrabar">● Grabar</button>
+        <button type="button" class="secundario chico" id="btnOirVoz" disabled>▶ Escuchar</button>
+        <button type="button" class="secundario chico" id="btnBorrarVoz" disabled>✕ Quitar</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="btn secundario chico" style="margin:0">
+          ⬆ Subir audio
+          <input type="file" id="archivoVoz" accept="audio/*" hidden>
+        </label>
+      </div>
+      <div class="voz-estado" id="vozEstado">Sin voz: solo texto y música.</div>
+    </fieldset>
+  </section>
+
+  <section class="card escenario">
+    <h2>2. Vista previa y exportación</h2>
+    <canvas id="stage" width="1280" height="720"></canvas>
+
+    <div class="controles">
+      <button type="button" class="secundario" id="btnPreview">▶ Vista previa</button>
+      <button type="button" class="primario" id="btnExportar" style="margin-top:0">🎬 Generar video</button>
+    </div>
+
+    <div class="progreso" id="progreso">
+      <div class="barra"><div id="barra"></div></div>
+      <p id="progresoTexto">Grabando…</p>
+    </div>
+
+    <div class="aviso">
+      El video se graba en tiempo real (unos 22 segundos). <b>No cambies de pestaña ni minimices la ventana</b> mientras se genera.
+      En Chrome, Edge y Safari recientes se exporta en <b>MP4</b> (ideal para WhatsApp); en otros navegadores, en WebM.
+    </div>
+
+    <div class="resultado" id="resultado">
+      <h2 style="margin-top:4px">3. ¡Listo!</h2>
+      <video id="videoFinal" controls playsinline></video>
+      <div class="row">
+        <a class="btn verde" id="btnDescargar" download>⬇ Descargar video</a>
+        <button type="button" class="secundario" id="btnCompartir" hidden>Compartir</button>
+        <span class="hint" id="infoArchivo" style="margin:0"></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Todo se genera en tu navegador: ningún nombre ni audio se envía a internet.</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------------------------------------------------------------------------
+  // Configuración general
+  // ---------------------------------------------------------------------------
+  const W = 1280, H = 720;
+  const DURATION = 22;          // segundos de video
+  const VOICE_START = 4.8;      // cuándo arranca la voz grabada
+  const VOICE_MAX = 12;         // duración máxima de la voz
+  const TITLE_FONT = '"Mountains of Christmas", Georgia, serif';
+  const BODY_FONT = 'Nunito, "Trebuchet MS", sans-serif';
+
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('stage');
+  const ctx = canvas.getContext('2d');
+
+  // ---------------------------------------------------------------------------
+  // Utilidades
+  // ---------------------------------------------------------------------------
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+  const easeInOut = (t) => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const easeIn = (t) => t * t * t;
+  // Opacidad de un elemento visible entre a y b con fundidos.
+  const window_ = (t, a, b, fin = .4, fout = .4) => clamp((t - a) / fin) * clamp((b - t) / fout);
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function rr(c, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function ellipse(c, x, y, rx, ry, rot = 0) {
+    c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+  }
+  function circle(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); }
+
+  function wrapLines(c, text, maxW) {
+    const words = text.split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    for (const w of words) {
+      const test = line ? line + ' ' + w : w;
+      if (c.measureText(test).width > maxW && line) { lines.push(line); line = w; }
+      else line = test;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  // Busca el tamaño de letra más grande que entre en la caja.
+  function fitText(c, text, font, weight, maxW, maxH, maxSize, minSize, lh = 1.2) {
+    for (let s = maxSize; s >= minSize; s -= 2) {
+      c.font = `${weight} ${s}px ${font}`;
+      const lines = wrapLines(c, text, maxW);
+      const widest = Math.max(...lines.map(l => c.measureText(l).width));
+      if (lines.length * s * lh <= maxH && widest <= maxW) return { size: s, lines };
+    }
+    c.font = `${weight} ${minSize}px ${font}`;
+    return { size: minSize, lines: wrapLines(c, text, maxW) };
+  }
+
+  function star(c, x, y, r, points = 4, inner = .35) {
+    c.beginPath();
+    for (let i = 0; i < points * 2; i++) {
+      const rad = i % 2 === 0 ? r : r * inner;
+      const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
+      c.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
+    }
+    c.closePath();
+  }
+
+  function cleanName(raw) {
+    return raw.trim().replace(/\s+/g, ' ').slice(0, 30)
+      .split(' ')
+      .map(w => w.charAt(0).toLocaleUpperCase('es') + w.slice(1))
+      .join(' ');
+  }
+
+  function slug(s) {
+    return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'nino';
+  }
+
+  // ---------------------------------------------------------------------------
+  // Capas estáticas (se dibujan una sola vez)
+  // ---------------------------------------------------------------------------
+  function makeLayer(draw) {
+    const l = document.createElement('canvas');
+    l.width = W; l.height = H;
+    draw(l.getContext('2d'));
+    return l;
+  }
+
+  const skyLayer = makeLayer((c) => {
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0a1530');
+    g.addColorStop(.55, '#1d3a6e');
+    g.addColorStop(1, '#3d5d94');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // Luna
+    const mx = 150, my = 105;
+    const glow = c.createRadialGradient(mx, my, 20, mx, my, 170);
+    glow.addColorStop(0, 'rgba(255,248,214,.55)');
+    glow.addColorStop(1, 'rgba(255,248,214,0)');
+    c.fillStyle = glow; c.fillRect(0, 0, 400, 320);
+    c.fillStyle = '#fff6d5'; circle(c, mx, my, 52); c.fill();
+    c.fillStyle = 'rgba(220,205,160,.45)';
+    circle(c, mx - 16, my - 10, 10); c.fill();
+    circle(c, mx + 18, my + 14, 7); c.fill();
+    circle(c, mx + 8, my - 22, 5); c.fill();
+  });
+
+  const landLayer = makeLayer((c) => {
+    // Colinas lejanas
+    c.fillStyle = '#b9cdea';
+    c.beginPath(); c.moveTo(0, 575);
+    c.quadraticCurveTo(220, 515, 460, 565);
+    c.quadraticCurveTo(720, 610, 960, 545);
+    c.quadraticCurveTo(1130, 505, 1280, 560);
+    c.lineTo(1280, 720); c.lineTo(0, 720); c.closePath(); c.fill();
+
+    // Pinos
+    const tree = (x, y, s) => {
+      c.fillStyle = '#5a3b22'; c.fillRect(x - 6 * s, y - 4 * s, 12 * s, 22 * s);
+      for (let i = 0; i < 3; i++) {
+        const ty = y - i * 34 * s, tw = (60 - i * 14) * s;
+        c.fillStyle = '#17583a';
+        c.beginPath(); c.moveTo(x - tw, ty); c.lineTo(x, ty - 62 * s); c.lineTo(x + tw, ty); c.closePath(); c.fill();
+        c.fillStyle = '#f4f8ff';
+        c.beginPath(); c.moveTo(x - tw * .45, ty - 34 * s); c.lineTo(x, ty - 62 * s); c.lineTo(x + tw * .45, ty - 34 * s);
+        c.quadraticCurveTo(x, ty - 28 * s, x - tw * .45, ty - 34 * s); c.fill();
+      }
+      const lights = ['#ffd24a', '#ff5a5a', '#6ad1ff', '#9dff7a'];
+      for (let i = 0; i < 7; i++) {
+        c.fillStyle = lights[i % lights.length];
+        circle(c, x + Math.sin(i * 2.3) * 30 * s * (1 - i / 9), y - 8 * s - i * 13 * s, 3.4 * s); c.fill();
+      }
+    };
+
+    // Casitas
+    const house = (x, y, w, h, wall, roof) => {
+      c.fillStyle = '#4a4f5c'; c.fillRect(x + w * .62, y - h * .55 - 34, 22, 44);
+      c.fillStyle = wall; c.fillRect(x, y - h, w, h);
+      c.fillStyle = roof;
+      c.beginPath(); c.moveTo(x - 14, y - h); c.lineTo(x + w / 2, y - h - h * .7); c.lineTo(x + w + 14, y - h); c.closePath(); c.fill();
+      c.fillStyle = '#fbfdff';
+      c.beginPath(); c.moveTo(x - 18, y - h + 2); c.lineTo(x + w / 2, y - h - h * .7 - 6); c.lineTo(x + w + 18, y - h + 2);
+      c.lineTo(x + w + 6, y - h + 10); c.lineTo(x + w / 2, y - h - h * .7 + 8); c.lineTo(x - 6, y - h + 10); c.closePath(); c.fill();
+      const glow = c.createRadialGradient(x + w * .3, y - h * .55, 2, x + w * .3, y - h * .55, 40);
+      glow.addColorStop(0, 'rgba(255,214,110,.55)'); glow.addColorStop(1, 'rgba(255,214,110,0)');
+      c.fillStyle = glow; c.fillRect(x - 30, y - h - 30, w + 60, h + 60);
+      c.fillStyle = '#ffd56b'; c.fillRect(x + w * .18, y - h * .72, w * .24, h * .3);
+      c.fillStyle = '#7a3e1d'; c.fillRect(x + w * .58, y - h * .5, w * .22, h * .5);
+      c.strokeStyle = wall; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(x + w * .3, y - h * .72); c.lineTo(x + w * .3, y - h * .42);
+      c.moveTo(x + w * .18, y - h * .57); c.lineTo(x + w * .42, y - h * .57); c.stroke();
+    };
+
+    tree(980, 560, .8);
+    house(820, 600, 120, 80, '#a5503a', '#6b2a24');
+    house(1040, 590, 140, 90, '#3f6b8f', '#2a3f5e');
+    tree(1220, 585, .95);
+    tree(700, 600, .7);
+    tree(70, 600, 1.05);
+
+    // Nieve en primer plano
+    c.fillStyle = '#eef4ff';
+    c.beginPath(); c.moveTo(0, 640);
+    c.quadraticCurveTo(300, 590, 620, 630);
+    c.quadraticCurveTo(940, 670, 1280, 610);
+    c.lineTo(1280, 720); c.lineTo(0, 720); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(160,190,230,.35)';
+    c.beginPath(); c.moveTo(0, 690); c.quadraticCurveTo(500, 650, 1280, 700); c.lineTo(1280, 720); c.lineTo(0, 720); c.fill();
+  });
+
+  const vignette = makeLayer((c) => {
+    const g = c.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .95);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(0,0,0,.45)');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  });
+
+  // Estrellas y copos (posiciones fijas, animación depende solo del tiempo)
+  const rnd = mulberry32(2024);
+  const stars = Array.from({ length: 110 }, () => ({
+    x: rnd() * W, y: rnd() * 420, r: .6 + rnd() * 1.6, f: 1 + rnd() * 3, p: rnd() * 6.28,
+  }));
+  const flakes = Array.from({ length: 170 }, () => ({
+    x: rnd() * W, y: rnd() * H, r: 1 + rnd() * 3.2, v: 25 + rnd() * 55, d: 8 + rnd() * 26, f: .4 + rnd() * 1.2, p: rnd() * 6.28,
+  }));
+  const sparkles = Array.from({ length: 26 }, () => ({
+    x: rnd() * 1100 + 90, y: rnd() * 330 + 250, r: 8 + rnd() * 16, f: 2 + rnd() * 4, p: rnd() * 6.28,
+  }));
+
+  function drawStars(c, t) {
+    c.fillStyle = '#fff';
+    for (const s of stars) {
+      c.globalAlpha = .35 + .65 * (.5 + .5 * Math.sin(t * s.f + s.p));
+      circle(c, s.x, s.y, s.r); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  function drawSnow(c, t) {
+    c.fillStyle = '#fff';
+    for (const f of flakes) {
+      const y = ((f.y + f.v * t) % (H + 20)) - 10;
+      const x = f.x + Math.sin(t * f.f + f.p) * f.d;
+      c.globalAlpha = .55 + f.r / 8;
+      circle(c, x, y, f.r); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Papá Noel
+  // ---------------------------------------------------------------------------
+  function drawArm(c, sx, sy, angle) {
+    c.save();
+    c.translate(sx, sy); c.rotate(angle);
+    c.fillStyle = '#c8102e'; rr(c, 0, -22, 108, 44, 22); c.fill();
+    c.fillStyle = '#a80d26'; rr(c, 0, 4, 100, 14, 7); c.fill();
+    c.fillStyle = '#fff'; rr(c, 92, -26, 24, 52, 10); c.fill();
+    c.fillStyle = '#1f6b3a'; circle(c, 130, 0, 25); c.fill();
+    circle(c, 128, -22, 10); c.fill();
+    c.restore();
+  }
+
+  function drawSanta(c, x, y, t, opts) {
+    const { wave = 0, talk = false, laugh = 0 } = opts;
+    c.save();
+    c.translate(x, y);
+    const bob = Math.sin(t * 2.6) * 5 + Math.sin(t * 22) * 4 * laugh;
+    c.translate(0, bob);
+
+    // Sombra
+    c.fillStyle = 'rgba(30,50,90,.25)';
+    ellipse(c, 0, 192 - bob, 120, 16); c.fill();
+
+    // Piernas y botas
+    c.fillStyle = '#b30e28';
+    c.fillRect(-66, 100, 50, 70); c.fillRect(16, 100, 50, 70);
+    c.fillStyle = '#fff'; rr(c, -72, 150, 62, 16, 8); c.fill(); rr(c, 10, 150, 62, 16, 8); c.fill();
+    c.fillStyle = '#1b1b1b';
+    rr(c, -84, 164, 76, 30, 14); c.fill(); rr(c, 8, 164, 76, 30, 14); c.fill();
+
+    // Brazo izquierdo (en reposo)
+    drawArm(c, -92, -70, 1.95 + Math.sin(t * 2) * .05);
+
+    // Cuerpo
+    c.save();
+    ellipse(c, 0, 20, 116, 126);
+    c.fillStyle = '#c8102e'; c.fill();
+    c.clip();
+    const sh = c.createRadialGradient(-40, -10, 20, 0, 20, 150);
+    sh.addColorStop(0, 'rgba(255,255,255,.12)'); sh.addColorStop(1, 'rgba(0,0,0,.18)');
+    c.fillStyle = sh; c.fillRect(-130, -110, 260, 270);
+    c.fillStyle = '#fff'; rr(c, -17, -110, 34, 270, 14); c.fill();
+    c.fillStyle = '#1e1e1e'; c.fillRect(-120, -6, 240, 34);
+    c.restore();
+    c.strokeStyle = '#f5c542'; c.lineWidth = 7; c.strokeRect(-22, -10, 44, 42);
+
+    // Brazo derecho (saluda)
+    const rest = 1.2;
+    const waving = -0.95 + Math.sin(t * 7.5) * .38;
+    drawArm(c, 92, -70, lerp(rest, waving, wave));
+
+    // Cabeza
+    c.fillStyle = '#f6c9a8'; ellipse(c, 0, -160, 60, 62); c.fill();
+    c.fillStyle = 'rgba(255,120,120,.45)';
+    circle(c, -36, -158, 13); c.fill(); circle(c, 36, -158, 13); c.fill();
+
+    // Barba
+    c.fillStyle = '#fff';
+    ellipse(c, 0, -112, 64, 66); c.fill();
+    for (let i = 0; i <= 10; i++) {
+      const a = (i / 10) * Math.PI;
+      circle(c, Math.cos(a) * 60, -138 + Math.sin(a) * 82, 25); c.fill();
+    }
+    circle(c, -62, -165, 18); c.fill(); circle(c, 62, -165, 18); c.fill();
+
+    // Boca
+    const open = talk ? 5 + Math.abs(Math.sin(t * 13)) * 11 : (laugh ? 12 : 4);
+    c.fillStyle = '#5a1620'; ellipse(c, 0, -122, 15, open); c.fill();
+    if (open > 8) { c.fillStyle = '#e0505a'; ellipse(c, 0, -122 + open * .45, 9, open * .35); c.fill(); }
+
+    // Bigote
+    c.fillStyle = '#fff'; c.strokeStyle = '#e1e5ec'; c.lineWidth = 2;
+    ellipse(c, -25, -138, 29, 14, .28); c.fill(); c.stroke();
+    ellipse(c, 25, -138, 29, 14, -.28); c.fill(); c.stroke();
+
+    // Nariz
+    c.fillStyle = '#ef8a7c'; circle(c, 0, -150, 12); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.5)'; circle(c, -4, -154, 4); c.fill();
+
+    // Ojos
+    const blink = (t % 3.7) < .13;
+    c.fillStyle = '#1b1b1b';
+    if (blink || laugh > .5) {
+      c.strokeStyle = '#1b1b1b'; c.lineWidth = 4; c.lineCap = 'round';
+      c.beginPath(); c.arc(-22, -170, 7, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+      c.beginPath(); c.arc(22, -170, 7, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+    } else {
+      ellipse(c, -22, -172, 6.5, 8.5); c.fill(); ellipse(c, 22, -172, 6.5, 8.5); c.fill();
+      c.fillStyle = '#fff'; circle(c, -20, -175, 2.2); c.fill(); circle(c, 24, -175, 2.2); c.fill();
+    }
+    // Cejas
+    c.strokeStyle = '#fff'; c.lineWidth = 8; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-34, -190); c.quadraticCurveTo(-22, -198, -10, -191); c.stroke();
+    c.beginPath(); c.moveTo(10, -191); c.quadraticCurveTo(22, -198, 34, -190); c.stroke();
+
+    // Gorro
+    const sway = Math.sin(t * 2.2) * 6;
+    c.fillStyle = '#c8102e';
+    c.beginPath();
+    c.moveTo(-62, -205);
+    c.bezierCurveTo(-58, -290, 20, -318, 92 + sway, -262);
+    c.lineTo(102 + sway, -248);
+    c.bezierCurveTo(58, -268, 64, -240, 62, -205);
+    c.closePath(); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.12)';
+    c.beginPath(); c.moveTo(20, -290); c.bezierCurveTo(60, -290, 80, -270, 92 + sway, -262);
+    c.lineTo(102 + sway, -248); c.bezierCurveTo(58, -268, 64, -240, 62, -205); c.lineTo(40, -205); c.closePath(); c.fill();
+    c.fillStyle = '#fff';
+    rr(c, -72, -224, 144, 36, 18); c.fill();
+    circle(c, 100 + sway, -254, 21); c.fill();
+
+    c.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Trineo con renos
+  // ---------------------------------------------------------------------------
+  function drawSleigh(c, x, y, s, t) {
+    c.save();
+    c.translate(x, y); c.scale(s, s);
+
+    // Estela de brillos
+    for (let i = 0; i < 16; i++) {
+      const px = 90 + i * 26, py = 5 + Math.sin(i * .9 + t * 6) * 10;
+      c.globalAlpha = (1 - i / 16) * (.6 + .4 * Math.sin(t * 9 + i));
+      c.fillStyle = i % 2 ? '#ffe28a' : '#fff';
+      star(c, px, py, 7 - i * .3); c.fill();
+    }
+    c.globalAlpha = 1;
+
+    // Renos
+    for (let k = 0; k < 2; k++) {
+      const rx = -165 - k * 120, ry = -6 + Math.sin(t * 8 + k * 1.5) * 6;
+      c.strokeStyle = '#f5c542'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(-68, -32); c.lineTo(rx + 28, ry - 6); c.stroke();
+      c.strokeStyle = '#6b4320'; c.lineWidth = 6; c.lineCap = 'round';
+      for (let l = 0; l < 4; l++) {
+        const lx = rx + (l < 2 ? -22 : 20) + (l % 2) * 8;
+        const a = Math.sin(t * 12 + l * 1.3 + k) * .6;
+        c.beginPath(); c.moveTo(lx, ry + 8); c.lineTo(lx + Math.sin(a) * 26, ry + 8 + Math.cos(a) * 26); c.stroke();
+      }
+      c.fillStyle = '#8b5a2b'; ellipse(c, rx, ry, 38, 16); c.fill();
+      c.fillStyle = '#f0e0c8'; ellipse(c, rx + 6, ry + 6, 22, 7); c.fill();
+      c.strokeStyle = '#8b5a2b'; c.lineWidth = 12;
+      c.beginPath(); c.moveTo(rx - 26, ry - 4); c.lineTo(rx - 40, ry - 30); c.stroke();
+      c.fillStyle = '#8b5a2b'; ellipse(c, rx - 50, ry - 34, 17, 11, -.2); c.fill();
+      c.strokeStyle = '#d9b27c'; c.lineWidth = 4;
+      c.beginPath();
+      c.moveTo(rx - 42, ry - 42); c.lineTo(rx - 36, ry - 66); c.lineTo(rx - 28, ry - 74);
+      c.moveTo(rx - 37, ry - 60); c.lineTo(rx - 50, ry - 70);
+      c.moveTo(rx - 48, ry - 43); c.lineTo(rx - 56, ry - 64);
+      c.stroke();
+      c.fillStyle = '#111'; circle(c, rx - 52, ry - 37, 2.5); c.fill();
+      c.fillStyle = k === 1 ? '#ff2a2a' : '#3a2412';
+      circle(c, rx - 66, ry - 31, k === 1 ? 6 : 4); c.fill();
+      if (k === 1) {
+        const ng = c.createRadialGradient(rx - 66, ry - 31, 1, rx - 66, ry - 31, 22);
+        ng.addColorStop(0, 'rgba(255,60,60,.6)'); ng.addColorStop(1, 'rgba(255,60,60,0)');
+        c.fillStyle = ng; circle(c, rx - 66, ry - 31, 22); c.fill();
+      }
+    }
+
+    // Bolsa de regalos
+    c.fillStyle = '#8a5a2e'; circle(c, 44, -52, 22); c.fill();
+    c.fillStyle = '#2f8f4e'; c.fillRect(30, -86, 18, 18);
+    c.fillStyle = '#f5c542'; c.fillRect(46, -80, 14, 14);
+
+    // Papá Noel chiquito
+    c.fillStyle = '#c8102e'; circle(c, 12, -44, 22); c.fill();
+    c.fillStyle = '#f6c9a8'; circle(c, 6, -74, 13); c.fill();
+    c.fillStyle = '#fff'; circle(c, 2, -64, 11); c.fill();
+    c.fillStyle = '#c8102e';
+    c.beginPath(); c.moveTo(-8, -82); c.lineTo(20, -82); c.lineTo(28, -104); c.closePath(); c.fill();
+    c.fillStyle = '#fff'; c.fillRect(-9, -86, 30, 7); circle(c, 28, -104, 5); c.fill();
+    c.strokeStyle = '#c8102e'; c.lineWidth = 8; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-4, -50); c.lineTo(-30, -66 + Math.sin(t * 8) * 8); c.stroke();
+
+    // Trineo
+    c.fillStyle = '#b30e28';
+    c.beginPath();
+    c.moveTo(-74, -50);
+    c.quadraticCurveTo(-82, 2, -40, 4);
+    c.lineTo(62, 4); c.lineTo(68, -42);
+    c.quadraticCurveTo(12, -18, -74, -50);
+    c.closePath(); c.fill();
+    c.strokeStyle = '#f5c542'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(-70, -36); c.quadraticCurveTo(10, -8, 64, -30); c.stroke();
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(-96, -8); c.quadraticCurveTo(-100, 22, -66, 22); c.lineTo(80, 22);
+    c.moveTo(-40, 4); c.lineTo(-44, 22); c.moveTo(40, 4); c.lineTo(44, 22);
+    c.stroke();
+
+    c.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Textos
+  // ---------------------------------------------------------------------------
+  function glowText(c, text, x, y, size, opts = {}) {
+    const { font = TITLE_FONT, weight = 700, fill = '#fff', stroke = null, align = 'center' } = opts;
+    c.font = `${weight} ${size}px ${font}`;
+    c.textAlign = align; c.textBaseline = 'middle';
+    c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 18; c.shadowOffsetY = 4;
+    if (stroke) { c.lineWidth = size * .09; c.strokeStyle = stroke; c.lineJoin = 'round'; c.strokeText(text, x, y); }
+    c.fillStyle = fill; c.fillText(text, x, y);
+    c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+  }
+
+  function goldGradient(c, y, size) {
+    const g = c.createLinearGradient(0, y - size / 2, 0, y + size / 2);
+    g.addColorStop(0, '#fff3b0'); g.addColorStop(.5, '#f5c542'); g.addColorStop(1, '#d9901a');
+    return g;
+  }
+
+  function fitSize(c, text, font, weight, maxW, maxSize) {
+    c.font = `${weight} ${maxSize}px ${font}`;
+    const w = c.measureText(text).width;
+    return w > maxW ? Math.floor(maxSize * maxW / w) : maxSize;
+  }
+
+  function drawBubble(c, t, seg) {
+    const bx = 640, by = 120, bw = 580, bh = 330;
+    const p = clamp((t - seg.a) / .4);
+    const out = clamp((seg.b - t) / .25);
+    const sc = easeOutBack(p) * (0.85 + .15 * out);
+    if (sc <= 0) return;
+    c.save();
+    c.globalAlpha = Math.min(1, p * 2) * out;
+    c.translate(bx + bw / 2, by + bh / 2); c.scale(sc, sc); c.translate(-(bx + bw / 2), -(by + bh / 2));
+
+    c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 24; c.shadowOffsetY = 8;
+    c.fillStyle = '#fffdf6';
+    rr(c, bx, by, bw, bh, 40); c.fill();
+    c.beginPath(); c.moveTo(bx + 20, by + bh * .48); c.lineTo(bx - 90, by + bh * .62); c.lineTo(bx + 30, by + bh * .72); c.closePath(); c.fill();
+    c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+    c.strokeStyle = '#c8102e'; c.lineWidth = 6; c.setLineDash([18, 12]);
+    rr(c, bx + 14, by + 14, bw - 28, bh - 28, 30); c.stroke(); c.setLineDash([]);
+
+    const pad = 50;
+    const fit = seg.big
+      ? fitText(c, seg.text, TITLE_FONT, 700, bw - pad * 2, bh - pad * 2, 104, 40, 1.1)
+      : fitText(c, seg.text, BODY_FONT, 800, bw - pad * 2, bh - pad * 2, 46, 22, 1.25);
+    const lh = fit.size * (seg.big ? 1.1 : 1.25);
+    c.font = `${seg.big ? 700 : 800} ${fit.size}px ${seg.big ? TITLE_FONT : BODY_FONT}`;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = seg.big ? '#c8102e' : '#22314f';
+    const startY = by + bh / 2 - (fit.lines.length - 1) * lh / 2;
+    fit.lines.forEach((l, i) => c.fillText(l, bx + bw / 2, startY + i * lh));
+    c.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Línea de tiempo: dibuja el cuadro en el segundo t
+  // ---------------------------------------------------------------------------
+  function render(t, cfg) {
+    const c = ctx;
+    c.save();
+    c.clearRect(0, 0, W, H);
+    c.drawImage(skyLayer, 0, 0);
+    drawStars(c, t);
+
+    // Trineo lejano en la intro
+    if (t > .3 && t < 4.5) {
+      const p = (t - .3) / 4.2;
+      drawSleigh(c, lerp(1450, -250, p), 240 - Math.sin(p * Math.PI) * 120, .32, t);
+    }
+    // Trineo grande en el final
+    if (t > 16.6 && t < 22) {
+      const p = easeInOut(clamp((t - 16.6) / 5));
+      drawSleigh(c, lerp(1560, -560, p), 210 - p * 90 + Math.sin(t * 2) * 10, .85, t);
+    }
+
+    c.drawImage(landLayer, 0, 0);
+
+    // --- Intro (0 – 4.2 s)
+    const ia = window_(t, .5, 4.1, .7, .5);
+    if (ia > 0) {
+      c.globalAlpha = ia;
+      const rise = (1 - clamp((t - .5) / .8)) * 20;
+      glowText(c, 'Un mensaje especial', W / 2, 250 + rise, 74, { fill: '#fff' });
+      glowText(c, 'desde el Polo Norte', W / 2, 335 + rise, 74, { fill: '#fff' });
+      const pa = clamp((t - 1.6) / .6);
+      if (pa > 0) {
+        c.globalAlpha = ia * pa;
+        const nm = `para ${cfg.name}`;
+        const size = fitSize(c, nm, TITLE_FONT, 700, 1100, 96);
+        c.save();
+        c.translate(W / 2, 450); const s = .7 + .3 * easeOutBack(pa); c.scale(s, s);
+        glowText(c, nm, 0, 0, size, { fill: goldGradient(c, 0, size), stroke: '#7a0a1c' });
+        c.restore();
+      }
+      c.globalAlpha = 1;
+    }
+
+    // --- Papá Noel (3.8 – 17.6 s)
+    if (t > 3.8 && t < 17.8) {
+      const enter = easeOutBack(clamp((t - 3.8) / 1.1));
+      const exit = easeIn(clamp((t - 16.9) / .8));
+      const sx = lerp(-300, 340, enter) - exit * 700;
+      const wave = Math.max(window_(t, 4.6, 8.6, .4, .5), window_(t, 15.8, 17.6, .3, .2));
+      const laugh = window_(t, 4.9, 7.6, .2, .3);
+      const talk = (t > 7.9 && t < 16.4) && !laugh;
+      drawSanta(c, sx, 450, t, { wave, talk, laugh });
+
+      for (const seg of cfg.segments) {
+        if (t >= seg.a && t <= seg.b) drawBubble(c, t, seg);
+      }
+    }
+
+    // --- Final (17.6 – 22 s)
+    const fa = clamp((t - 17.6) / .5);
+    if (fa > 0) {
+      c.globalAlpha = fa;
+      const s1 = easeOutBack(fa);
+      c.save(); c.translate(W / 2, 330); c.scale(s1, s1);
+      glowText(c, '¡Feliz Navidad,', 0, 0, 92, { fill: '#fff', stroke: '#8e0b20' });
+      c.restore();
+
+      const na = clamp((t - 18.1) / .6);
+      if (na > 0) {
+        c.globalAlpha = na;
+        const nm = `${cfg.name}!`;
+        const size = fitSize(c, nm, TITLE_FONT, 700, 1120, 140);
+        c.save(); c.translate(W / 2, 450);
+        const sc = easeOutBack(na) * (1 + Math.sin(t * 3) * .02); c.scale(sc, sc);
+        glowText(c, nm, 0, 0, size, { fill: goldGradient(c, 0, size), stroke: '#7a0a1c' });
+        c.restore();
+        // Brillos
+        for (const sp of sparkles) {
+          const a = .5 + .5 * Math.sin(t * sp.f + sp.p);
+          c.globalAlpha = na * a;
+          c.fillStyle = '#fff4c2';
+          star(c, sp.x, sp.y, sp.r * a); c.fill();
+        }
+      }
+      const sa = clamp((t - 19.3) / .6);
+      if (sa > 0 && cfg.signature) {
+        c.globalAlpha = sa;
+        glowText(c, cfg.signature, W / 2, 560, fitSize(c, cfg.signature, BODY_FONT, 800, 1000, 42), { font: BODY_FONT, weight: 800, fill: '#fff' });
+      }
+      c.globalAlpha = 1;
+    }
+
+    drawSnow(c, t);
+    c.drawImage(vignette, 0, 0);
+
+    // Fundido de entrada y salida
+    const fade = Math.max(1 - clamp(t / .6), clamp((t - (DURATION - .8)) / .8));
+    if (fade > 0) { c.fillStyle = `rgba(0,0,0,${fade})`; c.fillRect(0, 0, W, H); }
+    c.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Configuración a partir del formulario
+  // ---------------------------------------------------------------------------
+  function getConfig() {
+    const name = cleanName($('nombre').value) || 'Sofía';
+    const g = $('genero').value;
+    const greet = g ? `¡Hola, querid${g} ${name}!` : `¡Hola, ${name}!`;
+    const msg = ($('mensaje').value.trim() || 'Me contaron que este año te portaste muy bien. ¡Ya tengo tu regalo listo en mi trineo!')
+      .replace(/\{\s*nombre\s*\}/gi, name);
+    return {
+      name,
+      signature: $('firma').value.trim(),
+      music: $('musica').checked,
+      volume: parseFloat($('volumen').value),
+      segments: [
+        { a: 4.9, b: 7.9, text: '¡Jo, jo, jo!', big: true },
+        { a: 7.9, b: 11.6, text: greet, big: true },
+        { a: 11.6, b: 16.5, text: msg, big: false },
+      ],
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Audio: villancico sintetizado (Jingle Bells, dominio público)
+  // ---------------------------------------------------------------------------
+  let audioCtx = null;
+  function getAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+
+  const NOTE = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88, C5: 523.25 };
+  const MELODY = [
+    ['E4', 1], ['E4', 1], ['E4', 2], ['E4', 1], ['E4', 1], ['E4', 2],
+    ['E4', 1], ['G4', 1], ['C4', 1.5], ['D4', .5], ['E4', 4],
+    ['F4', 1], ['F4', 1], ['F4', 1.5], ['F4', .5], ['F4', 1], ['E4', 1], ['E4', 1], ['E4', .5], ['E4', .5],
+    ['E4', 1], ['D4', 1], ['D4', 1], ['E4', 1], ['D4', 2], ['G4', 2],
+    ['E4', 1], ['E4', 1], ['E4', 2], ['E4', 1], ['E4', 1], ['E4', 2],
+    ['E4', 1], ['G4', 1], ['C4', 1.5], ['D4', .5], ['E4', 4],
+    ['F4', 1], ['F4', 1], ['F4', 1.5], ['F4', .5], ['F4', 1], ['E4', 1], ['E4', 1], ['E4', .5], ['E4', .5],
+    ['G4', 1], ['G4', 1], ['F4', 1], ['D4', 1], ['C4', 4],
+  ];
+  const CHORDS = { C: [130.81, 98.0, [261.63, 329.63, 392.0]], F: [87.31, 130.81, [261.63, 349.23, 440.0]],
+                   G: [98.0, 146.83, [246.94, 293.66, 392.0]], D: [146.83, 110.0, [293.66, 369.99, 440.0]] };
+  const BARS = ['C', 'C', 'C', 'C', 'F', 'C', 'D', 'G', 'C', 'C', 'C', 'C', 'F', 'C', 'G', 'C'];
+  const BEAT = 60 / 180;
+  const MUSIC_START = .5;
+
+  function tone(ac, out, freq, start, dur, type, vol, nodes) {
+    const o = ac.createOscillator(); o.type = type; o.frequency.value = freq;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0, start);
+    g.gain.linearRampToValueAtTime(vol, start + .012);
+    g.gain.exponentialRampToValueAtTime(Math.max(vol * .35, .0002), start + Math.max(.05, dur * .6));
+    g.gain.exponentialRampToValueAtTime(.0001, start + dur + .12);
+    o.connect(g).connect(out);
+    o.start(start); o.stop(start + dur + .15);
+    nodes.push(o);
+  }
+
+  let noiseBuf = null;
+  function bell(ac, out, start, vol, nodes) {
+    if (!noiseBuf) {
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * .25, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const src = ac.createBufferSource(); src.buffer = noiseBuf;
+    const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(vol, start);
+    g.gain.exponentialRampToValueAtTime(.0001, start + .16);
+    src.connect(f).connect(g).connect(out);
+    src.start(start); src.stop(start + .2);
+    nodes.push(src);
+  }
+
+  function scheduleSoundtrack(ac, out, t0, cfg) {
+    const nodes = [];
+    const music = ac.createGain();
+    music.connect(out);
+    const vol = cfg.music ? cfg.volume : 0;
+    music.gain.setValueAtTime(vol, t0);
+
+    if (cfg.music && vol > 0) {
+      // Melodía tipo campanita
+      let beat = 0;
+      for (const [n, d] of MELODY) {
+        const st = t0 + MUSIC_START + beat * BEAT, du = d * BEAT;
+        tone(ac, music, NOTE[n] * 2, st, du, 'triangle', .16, nodes);
+        tone(ac, music, NOTE[n] * 4, st, Math.min(du, .25), 'sine', .045, nodes);
+        beat += d;
+      }
+      // Bajo y acordes "um-pa"
+      BARS.forEach((ch, bar) => {
+        const [root, fifth, triad] = CHORDS[ch];
+        const b0 = t0 + MUSIC_START + bar * 4 * BEAT;
+        tone(ac, music, root, b0, BEAT * .9, 'sine', .22, nodes);
+        tone(ac, music, fifth, b0 + 2 * BEAT, BEAT * .9, 'sine', .2, nodes);
+        for (const off of [1, 3]) for (const f of triad) tone(ac, music, f, b0 + off * BEAT, BEAT * .5, 'triangle', .035, nodes);
+        for (let k = 0; k < 4; k++) bell(ac, music, b0 + k * BEAT, k % 2 ? .05 : .09, nodes);
+      });
+    }
+
+    // Voz grabada
+    if (voiceBuffer) {
+      const src = ac.createBufferSource(); src.buffer = voiceBuffer;
+      const g = ac.createGain(); g.gain.value = 1.3;
+      src.connect(g).connect(out);
+      const vs = t0 + VOICE_START, vd = Math.min(voiceBuffer.duration, VOICE_MAX);
+      src.start(vs, 0, vd);
+      nodes.push(src);
+      if (vol > 0) {
+        music.gain.setValueAtTime(vol, vs - .4);
+        music.gain.linearRampToValueAtTime(vol * .22, vs);
+        music.gain.setValueAtTime(vol * .22, vs + vd);
+        music.gain.linearRampToValueAtTime(vol, vs + vd + .6);
+      }
+    }
+
+    music.gain.setValueAtTime(vol, t0 + DURATION - 1.2);
+    music.gain.linearRampToValueAtTime(0, t0 + DURATION);
+
+    return {
+      stop() {
+        for (const n of nodes) { try { n.stop(); } catch (e) { /* ya terminó */ } }
+        try { music.disconnect(); } catch (e) { /* nada */ }
+      },
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Reproducción (vista previa y grabación comparten el mismo motor)
+  // ---------------------------------------------------------------------------
+  let playing = null;
+
+  function play({ record = false, onProgress, onEnd }) {
+    const ac = getAudio();
+    const cfg = getConfig();
+    const bus = ac.createGain();
+    bus.connect(ac.destination);
+    const t0 = ac.currentTime + .2;
+    const sound = scheduleSoundtrack(ac, bus, t0, cfg);
+    let raf = 0, stopped = false;
+
+    const session = {
+      cfg, ac, bus, t0,
+      stop(reason) {
+        if (stopped) return;
+        stopped = true;
+        cancelAnimationFrame(raf);
+        sound.stop();
+        setTimeout(() => { try { bus.disconnect(); } catch (e) { /* nada */ } }, 300);
+        playing = null;
+        onEnd && onEnd(reason);
+      },
+    };
+
+    const loop = () => {
+      const t = ac.currentTime - t0;
+      render(Math.max(0, Math.min(t, DURATION)), cfg);
+      onProgress && onProgress(clamp(t / DURATION));
+      if (t >= DURATION + .15) { session.stop('fin'); return; }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    playing = session;
+    return session;
+  }
+
+  function pickMime() {
+    if (!window.MediaRecorder) return null;
+    const options = [
+      'video/mp4;codecs="avc1.42E01F,mp4a.40.2"',
+      'video/mp4;codecs=avc1,mp4a',
+      'video/mp4;codecs=avc1',
+      // Un MP4 genérico podría salir con VP9 (no se ve en WhatsApp/iPhone),
+      // así que si no hay H.264 se prefiere WebM.
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm',
+      'video/mp4',
+    ];
+    return options.find(m => MediaRecorder.isTypeSupported(m)) || '';
+  }
+
+  // ---------------------------------------------------------------------------
+  // Interfaz
+  // ---------------------------------------------------------------------------
+  const btnPreview = $('btnPreview');
+  const btnExportar = $('btnExportar');
+  const progreso = $('progreso');
+  const barra = $('barra');
+  const progresoTexto = $('progresoTexto');
+  let lastUrl = null;
+
+  function setBusy(mode) {
+    btnExportar.disabled = mode === 'preview' || mode === 'record';
+    btnPreview.disabled = mode === 'record';
+    btnPreview.textContent = mode === 'preview' ? '■ Detener' : '▶ Vista previa';
+    btnExportar.textContent = mode === 'record' ? 'Generando…' : '🎬 Generar video';
+    $('btnGrabar').disabled = !!mode;
+  }
+
+  function showStill() {
+    if (playing) return;
+    render(9.6, getConfig());
+  }
+
+  btnPreview.addEventListener('click', async () => {
+    if (playing) { playing.stop('usuario'); return; }
+    await getAudio().resume();
+    setBusy('preview');
+    play({ onEnd: () => { setBusy(null); showStill(); } });
+  });
+
+  btnExportar.addEventListener('click', async () => {
+    if (playing) return;
+    const mime = pickMime();
+    if (mime === null || !canvas.captureStream) {
+      alert('Este navegador no permite grabar video. Probá con Chrome, Edge, Firefox o Safari actualizados.');
+      return;
+    }
+    const ac = getAudio();
+    await ac.resume();
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+    setBusy('record');
+    $('resultado').classList.remove('visible');
+    progreso.classList.add('visible');
+    barra.style.width = '0%';
+    progresoTexto.textContent = 'Grabando el video… no cambies de pestaña.';
+
+    const dest = ac.createMediaStreamDestination();
+    const vStream = canvas.captureStream(30);
+    const stream = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    const recOpts = { videoBitsPerSecond: 6_000_000, audioBitsPerSecond: 160_000 };
+    if (mime) recOpts.mimeType = mime;
+    let recorder;
+    try { recorder = new MediaRecorder(stream, recOpts); }
+    catch (e) { recorder = new MediaRecorder(stream); }
+    const chunks = [];
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+
+    const name = getConfig().name;
+    const finished = new Promise((resolve) => { recorder.onstop = resolve; });
+    let hiddenWarn = false;
+    const onVis = () => { if (document.hidden) hiddenWarn = true; };
+    document.addEventListener('visibilitychange', onVis);
+
+    render(0, getConfig());
+    recorder.start(250);
+    const session = play({
+      record: true,
+      onProgress: (p) => { barra.style.width = (p * 100).toFixed(1) + '%'; },
+      onEnd: () => { setTimeout(() => recorder.state !== 'inactive' && recorder.stop(), 250); },
+    });
+    session.bus.connect(dest);
+
+    await finished;
+    document.removeEventListener('visibilitychange', onVis);
+    vStream.getTracks().forEach(tr => tr.stop());
+
+    const type = (recorder.mimeType || mime || 'video/webm').split(';')[0];
+    const ext = type.includes('mp4') ? 'mp4' : 'webm';
+    const blob = new Blob(chunks, { type });
+    if (lastUrl) URL.revokeObjectURL(lastUrl);
+    lastUrl = URL.createObjectURL(blob);
+    const fileName = `saludo-papa-noel-${slug(name)}.${ext}`;
+
+    $('videoFinal').src = lastUrl;
+    const dl = $('btnDescargar');
+    dl.href = lastUrl; dl.download = fileName;
+    $('infoArchivo').textContent = `${fileName} · ${(blob.size / 1048576).toFixed(1)} MB`;
+
+    const share = $('btnCompartir');
+    const file = new File([blob], fileName, { type });
+    share.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+    share.onclick = () => navigator.share({ files: [file], title: `Saludo de Papá Noel para ${name}` }).catch(() => {});
+
+    progreso.classList.remove('visible');
+    $('resultado').classList.add('visible');
+    if (hiddenWarn) alert('La pestaña quedó oculta durante la grabación y el video puede tener cortes. Si es así, generalo de nuevo sin cambiar de pestaña.');
+    setBusy(null);
+    showStill();
+    $('resultado').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  ['nombre', 'genero', 'mensaje', 'firma'].forEach(id => $(id).addEventListener('input', showStill));
+
+  // ---------------------------------------------------------------------------
+  // Voz de Papá Noel (micrófono o archivo)
+  // ---------------------------------------------------------------------------
+  let voiceBuffer = null;
+  let micRecorder = null, micTimer = null;
+  const vozEstado = $('vozEstado');
+
+  function updateVoiceUI() {
+    $('btnOirVoz').disabled = !voiceBuffer;
+    $('btnBorrarVoz').disabled = !voiceBuffer;
+    if (voiceBuffer) {
+      const d = Math.min(voiceBuffer.duration, VOICE_MAX);
+      vozEstado.textContent = `Voz cargada: ${d.toFixed(1)} s` + (voiceBuffer.duration > VOICE_MAX ? ' (se usan los primeros 12 s)' : '') + '.';
+      vozEstado.classList.remove('grabando');
+    } else {
+      vozEstado.textContent = 'Sin voz: solo texto y música.';
+    }
+  }
+
+  async function loadVoice(arrayBuffer) {
+    const ac = getAudio();
+    try {
+      voiceBuffer = await ac.decodeAudioData(arrayBuffer);
+    } catch (e) {
+      voiceBuffer = null;
+      alert('No se pudo leer ese audio. Probá con otro formato (mp3, m4a, wav, ogg).');
+    }
+    updateVoiceUI();
+  }
+
+  $('btnGrabar').addEventListener('click', async () => {
+    if (micRecorder && micRecorder.state === 'recording') { micRecorder.stop(); return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { alert('No se pudo acceder al micrófono. Revisá los permisos del navegador.'); return; }
+    await getAudio().resume();
+    const parts = [];
+    micRecorder = new MediaRecorder(stream);
+    micRecorder.ondataavailable = (e) => e.data.size && parts.push(e.data);
+    micRecorder.onstop = async () => {
+      clearInterval(micTimer);
+      stream.getTracks().forEach(tr => tr.stop());
+      $('btnGrabar').textContent = '● Grabar';
+      const blob = new Blob(parts, { type: micRecorder.mimeType });
+      await loadVoice(await blob.arrayBuffer());
+    };
+    micRecorder.start();
+    const started = Date.now();
+    $('btnGrabar').textContent = '■ Detener';
+    vozEstado.classList.add('grabando');
+    const tick = () => {
+      const s = (Date.now() - started) / 1000;
+      vozEstado.textContent = `Grabando… ${s.toFixed(0)} / ${VOICE_MAX} s`;
+      if (s >= VOICE_MAX && micRecorder.state === 'recording') micRecorder.stop();
+    };
+    tick(); micTimer = setInterval(tick, 250);
+  });
+
+  let voicePreview = null;
+  $('btnOirVoz').addEventListener('click', async () => {
+    if (!voiceBuffer) return;
+    const ac = getAudio(); await ac.resume();
+    if (voicePreview) { try { voicePreview.stop(); } catch (e) { /* nada */ } }
+    voicePreview = ac.createBufferSource();
+    voicePreview.buffer = voiceBuffer;
+    voicePreview.connect(ac.destination);
+    voicePreview.start(0, 0, Math.min(voiceBuffer.duration, VOICE_MAX));
+  });
+
+  $('btnBorrarVoz').addEventListener('click', () => { voiceBuffer = null; updateVoiceUI(); });
+
+  $('archivoVoz').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    await loadVoice(await f.arrayBuffer());
+    e.target.value = '';
+  });
+
+  // Primer cuadro
+  render(9.6, getConfig());
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(showStill);
+
+  // Para pruebas automáticas
+  window.__papaNoel = { render: (t) => render(t, getConfig()), DURATION };
+})();
+</script>
+</body>
+</html>
