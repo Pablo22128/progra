@@ -971,8 +971,8 @@
     if (!window.MediaRecorder) return null;
     const options = [
       'video/mp4;codecs="avc1.42E01F,mp4a.40.2"',
+      'video/mp4;codecs="avc1,mp4a.40.2"',
       'video/mp4;codecs=avc1,mp4a',
-      'video/mp4;codecs=avc1',
       // Un MP4 genérico podría salir con VP9 (no se ve en WhatsApp/iPhone),
       // así que si no hay H.264 se prefiere WebM.
       'video/webm;codecs=vp9,opus',
