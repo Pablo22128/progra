@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saludo de Papá Noel personalizado</title>
+<meta name="claude:search" content="Generador de videos navideños personalizados: escribís el nombre de un niño o niña y Papá Noel animado lo saluda por su nombre, con nieve, trineo, renos y música de Jingle Bells. Permite generar muchos nombres de una vez y descargar los videos en MP4 o WebM, o todos juntos en un ZIP. Tarjeta de Navidad animada, saludo de Santa Claus.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
@@ -133,6 +134,10 @@
   .lote li.listo .e { color: var(--verde); font-weight: 800; }
   .lote li.error .e { color: var(--rojo); font-weight: 800; }
   .lote li a { font-size: 13px; padding: 6px 10px; }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: min(560px, calc(100% - 32px));
+    background: #1d2433; color: #fff; padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4);
+    font-size: 15px; line-height: 1.4; z-index: 10; display: flex; gap: 12px; align-items: flex-start; }
+  .toast button { background: transparent; color: #fff; padding: 0 4px; font-size: 18px; }
   footer { text-align: center; color: rgba(255,255,255,.55); font-size: 13px; padding-bottom: 24px; }
 </style>
 </head>
@@ -242,6 +247,7 @@
   </section>
 </main>
 
+<div class="toast" id="toast" role="status" hidden><span id="toastTexto"></span><button type="button" id="toastCerrar" aria-label="Cerrar">✕</button></div>
 <footer>Todo se genera en tu navegador: ningún nombre ni audio se envía a internet.</footer>
 
 <script>
@@ -1016,6 +1022,43 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Avisos y descargas
+  // ---------------------------------------------------------------------------
+  let toastTimer = 0;
+  function notify(msg) {
+    $('toastTexto').textContent = msg;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').hidden = true; }, 9000);
+  }
+  $('toastCerrar').addEventListener('click', () => { $('toast').hidden = true; });
+
+  // Si la página corre como artifact de Claude, las descargas pasan por la
+  // capacidad "downloads"; si no, se usa un enlace común.
+  let downloadsApi = null;
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('downloads').then((d) => { downloadsApi = d; }).catch(() => {});
+  }
+
+  async function saveFile(blob, filename) {
+    if (downloadsApi) {
+      try { await downloadsApi.save({ filename, data: blob }); }
+      catch (e) {
+        if (e && e.code === 'declined') return;
+        if (e && e.code === 'rate_limited') { notify('Esperá un momento y volvé a intentar la descarga.'); return; }
+        if (e && e.code === 'host_unavailable') { notify('Esta app no puede guardar archivos. Abrí la página en un navegador o en una computadora.'); return; }
+        notify('No se pudo descargar el archivo en esta vista.');
+      }
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  // ---------------------------------------------------------------------------
   // Interfaz
   // ---------------------------------------------------------------------------
   const btnPreview = $('btnPreview');
@@ -1096,7 +1139,7 @@
 
   function canRecord() {
     if (pickMime() === null || !canvas.captureStream) {
-      alert('Este navegador no permite grabar video. Probá con Chrome, Edge, Firefox o Safari actualizados.');
+      notify('Este navegador no permite grabar video. Probá con Chrome, Edge, Firefox o Safari actualizados.');
       return false;
     }
     return true;
@@ -1126,16 +1169,17 @@
     $('videoFinal').src = lastUrl;
     const dl = $('btnDescargar');
     dl.href = lastUrl; dl.download = fileName;
+    dl.onclick = (ev) => { if (downloadsApi) { ev.preventDefault(); saveFile(blob, fileName); } };
     $('infoArchivo').textContent = `${fileName} · ${(blob.size / 1048576).toFixed(1)} MB`;
 
     const share = $('btnCompartir');
     const file = new File([blob], fileName, { type });
-    share.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+    share.hidden = !!downloadsApi || !(navigator.canShare && navigator.canShare({ files: [file] }));
     share.onclick = () => navigator.share({ files: [file], title: `Saludo de Papá Noel para ${cfg.name}` }).catch(() => {});
 
     progreso.classList.remove('visible');
     $('resultado').classList.add('visible');
-    if (res.hidden) alert('La pestaña quedó oculta durante la grabación y el video puede tener cortes. Si es así, generalo de nuevo sin cambiar de pestaña.');
+    if (res.hidden) notify('La pestaña quedó oculta durante la grabación y el video puede tener cortes. Si es así, generalo de nuevo sin cambiar de pestaña.');
     setBusy(null);
     showStill();
     $('resultado').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1194,8 +1238,8 @@
   $('btnLote').addEventListener('click', async () => {
     if (playing) return;
     const items = parseNames($('listaNombres').value);
-    if (!items.length) { alert('Escribí al menos un nombre (uno por renglón).'); $('listaNombres').focus(); return; }
-    if (items.length > MAX_LOTE) { alert(`Podés generar hasta ${MAX_LOTE} videos por tanda. Dividí la lista en partes.`); return; }
+    if (!items.length) { notify('Escribí al menos un nombre (uno por renglón).'); $('listaNombres').focus(); return; }
+    if (items.length > MAX_LOTE) { notify(`Podés generar hasta ${MAX_LOTE} videos por tanda. Dividí la lista en partes.`); return; }
     if (!canRecord()) return;
 
     for (const f of loteArchivos) URL.revokeObjectURL(f.url);
@@ -1257,6 +1301,7 @@
       const a = document.createElement('a');
       a.className = 'btn secundario'; a.href = url; a.download = fileName; a.textContent = '⬇';
       a.title = `Descargar ${fileName}`;
+      a.addEventListener('click', (ev) => { if (downloadsApi) { ev.preventDefault(); saveFile(res.blob, fileName); } });
       li.append(a);
       hechos++;
       $('btnZip').disabled = false;
@@ -1273,7 +1318,7 @@
     $('loteInfo').textContent = hechos ? `${(total / 1048576).toFixed(1)} MB en total` : '';
     setBusy(null);
     showStill();
-    if (hidden) alert('La pestaña quedó oculta durante la grabación y algunos videos pueden tener cortes. Revisalos y regenerá los que hagan falta.');
+    if (hidden) notify('La pestaña quedó oculta durante la grabación y algunos videos pueden tener cortes. Revisalos y regenerá los que hagan falta.');
   });
 
   // ---------------------------------------------------------------------------
@@ -1357,11 +1402,7 @@
     btn.disabled = true; btn.textContent = 'Armando el ZIP…';
     try {
       const zip = await makeZip(loteArchivos);
-      const url = URL.createObjectURL(zip);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'saludos-papa-noel.zip';
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      await saveFile(zip, 'saludos-papa-noel.zip');
     } finally {
       btn.disabled = false; btn.textContent = label;
     }
@@ -1394,7 +1435,7 @@
       voiceBuffer = await ac.decodeAudioData(arrayBuffer);
     } catch (e) {
       voiceBuffer = null;
-      alert('No se pudo leer ese audio. Probá con otro formato (mp3, m4a, wav, ogg).');
+      notify('No se pudo leer ese audio. Probá con otro formato (mp3, m4a, wav, ogg).');
     }
     updateVoiceUI();
   }
@@ -1403,7 +1444,7 @@
     if (micRecorder && micRecorder.state === 'recording') { micRecorder.stop(); return; }
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-    catch (e) { alert('No se pudo acceder al micrófono. Revisá los permisos del navegador.'); return; }
+    catch (e) { notify('No se pudo usar el micrófono (revisá los permisos o, si estás en la vista de Claude, usá “Subir audio”).'); return; }
     await getAudio().resume();
     const parts = [];
     micRecorder = new MediaRecorder(stream);
