@@ -65,3 +65,7 @@ música son los mismos para todos; si usás una voz grabada, no debería decir u
 
 Todo se procesa en el navegador; no se envía ningún dato a internet
 (solo se descargan las tipografías y, si no está la carpeta `voz/`, los archivos de la voz).
+
+## Ejemplo
+
+`ejemplo-valentina.mp4` es un video generado con la app (voz automática, nombre “Valentina”).
