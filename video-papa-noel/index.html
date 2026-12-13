@@ -178,27 +178,41 @@
     </div>
 
     <fieldset>
-      <legend>🎙️ Voz de Papá Noel (opcional)</legend>
-      <div class="hint" style="margin-top:0">Grabá la voz con el micrófono o subí un audio. Se escucha mientras Papá Noel habla (hasta 12 segundos).</div>
-      <div class="row" style="margin-top:10px">
-        <button type="button" class="secundario chico" id="btnGrabar">● Grabar</button>
-        <button type="button" class="secundario chico" id="btnOirVoz" disabled>▶ Escuchar</button>
-        <button type="button" class="secundario chico" id="btnBorrarVoz" disabled>✕ Quitar</button>
+      <legend>🎅 Voz de Papá Noel</legend>
+      <select id="modoVoz" aria-label="Voz de Papá Noel">
+        <option value="auto">Automática: dice el nombre y el mensaje</option>
+        <option value="propia">Grabada o subida por vos</option>
+        <option value="ninguna">Sin voz (solo texto y música)</option>
+      </select>
+      <div id="panelAuto">
+        <div class="hint">Una voz grave generada en tu navegador que dice “¡Jo, jo, jo!”, el saludo con el nombre, el mensaje y “¡Feliz Navidad!”. La primera vez descarga unos 80 MB.</div>
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="secundario chico" id="btnProbarVoz">▶ Escuchar el saludo</button>
+        </div>
+        <div class="voz-estado" id="autoEstado">La voz se descarga la primera vez que la uses.</div>
       </div>
-      <div class="row" style="margin-top:8px">
-        <label class="btn secundario chico" style="margin:0">
-          ⬆ Subir audio
-          <input type="file" id="archivoVoz" accept="audio/*" hidden>
-        </label>
+      <div id="panelPropia" hidden>
+        <div class="hint">Grabá la voz con el micrófono o subí un audio. Se escucha mientras Papá Noel habla (hasta 12 segundos).</div>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="secundario chico" id="btnGrabar">● Grabar</button>
+          <button type="button" class="secundario chico" id="btnOirVoz" disabled>▶ Escuchar</button>
+          <button type="button" class="secundario chico" id="btnBorrarVoz" disabled>✕ Quitar</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <label class="btn secundario chico" style="margin:0">
+            ⬆ Subir audio
+            <input type="file" id="archivoVoz" accept="audio/*" hidden>
+          </label>
+        </div>
+        <div class="voz-estado" id="vozEstado">Todavía no grabaste ni subiste un audio.</div>
       </div>
-      <div class="voz-estado" id="vozEstado">Sin voz: solo texto y música.</div>
     </fieldset>
 
     <fieldset>
       <legend>👧👦 Varios nombres de una vez</legend>
       <div class="hint" style="margin-top:0">
         Un nombre por renglón. Para indicar el trato agregá <b>, niña</b> o <b>, niño</b>; si no, se usa el trato elegido arriba.
-        El mensaje, la firma, la música y la voz son los mismos para todos.
+        El mensaje, la firma y la música son los mismos para todos; con la voz automática, Papá Noel dice el nombre de cada uno.
       </div>
       <textarea id="listaNombres" rows="6" placeholder="Sofía, niña&#10;Tomás, niño&#10;Valentina&#10;Juan Cruz, niño" style="margin-top:8px"></textarea>
       <div class="hint" id="cuentaNombres">0 nombres · tiempo estimado: —</div>
@@ -221,7 +235,7 @@
     </div>
 
     <div class="aviso">
-      El video se graba en tiempo real (unos 22 segundos). <b>No cambies de pestaña ni minimices la ventana</b> mientras se genera.
+      El video se graba en tiempo real (entre 22 y 35 segundos, según el largo del mensaje). <b>No cambies de pestaña ni minimices la ventana</b> mientras se genera.
       En Chrome, Edge y Safari recientes se exporta en <b>MP4</b> (ideal para WhatsApp); en otros navegadores, en WebM.
     </div>
 
@@ -740,32 +754,34 @@
   // ---------------------------------------------------------------------------
   function render(t, cfg) {
     const c = ctx;
+    const tl = cfg.tl;
+    const bt = toBase(tl, t);            // tiempo del guion (escenas)
     c.save();
     c.clearRect(0, 0, W, H);
     c.drawImage(skyLayer, 0, 0);
     drawStars(c, t);
 
     // Trineo lejano en la intro
-    if (t > .3 && t < 4.5) {
-      const p = (t - .3) / 4.2;
+    if (bt > .3 && bt < 4.5) {
+      const p = (bt - .3) / 4.2;
       drawSleigh(c, lerp(1450, -250, p), 240 - Math.sin(p * Math.PI) * 120, .32, t);
     }
     // Trineo grande en el final
-    if (t > 16.6 && t < 22) {
-      const p = easeInOut(clamp((t - 16.6) / 5));
+    if (bt > 16.6 && bt < 22) {
+      const p = easeInOut(clamp((bt - 16.6) / 5));
       drawSleigh(c, lerp(1560, -560, p), 210 - p * 90 + Math.sin(t * 2) * 10, .85, t);
     }
 
     c.drawImage(landLayer, 0, 0);
 
     // --- Intro (0 – 4.2 s)
-    const ia = window_(t, .5, 4.1, .7, .5);
+    const ia = window_(bt, .5, 4.1, .7, .5);
     if (ia > 0) {
       c.globalAlpha = ia;
-      const rise = (1 - clamp((t - .5) / .8)) * 20;
+      const rise = (1 - clamp((bt - .5) / .8)) * 20;
       glowText(c, 'Un mensaje especial', W / 2, 250 + rise, 74, { fill: '#fff' });
       glowText(c, 'desde el Polo Norte', W / 2, 335 + rise, 74, { fill: '#fff' });
-      const pa = clamp((t - 1.6) / .6);
+      const pa = clamp((bt - 1.6) / .6);
       if (pa > 0) {
         c.globalAlpha = ia * pa;
         const nm = `para ${cfg.name}`;
@@ -779,22 +795,25 @@
     }
 
     // --- Papá Noel (3.8 – 17.6 s)
-    if (t > 3.8 && t < 17.8) {
-      const enter = easeOutBack(clamp((t - 3.8) / 1.1));
-      const exit = easeIn(clamp((t - 16.9) / .8));
+    if (bt > 3.8 && bt < 17.8) {
+      const enter = easeOutBack(clamp((bt - 3.8) / 1.1));
+      const exit = easeIn(clamp((bt - 16.9) / .8));
       const sx = lerp(-300, 340, enter) - exit * 700;
-      const wave = Math.max(window_(t, 4.6, 8.6, .4, .5), window_(t, 15.8, 17.6, .3, .2));
-      const laugh = window_(t, 4.9, 7.6, .2, .3);
-      const talk = (t > 7.9 && t < 16.4) && !laugh;
+      const wave = Math.max(window_(bt, 4.6, 8.6, .4, .5), window_(bt, 15.8, 17.6, .3, .2));
+      const laugh = window_(bt, 4.9, 7.6, .2, .3);
+      // Con voz automática mueve la boca solo mientras habla.
+      const talk = tl.talk.length
+        ? tl.talk.some(([a, b]) => t >= a && t <= b)
+        : (bt > 7.9 && bt < 16.4) && !laugh;
       drawSanta(c, sx, 450, t, { wave, talk, laugh });
 
       for (const seg of cfg.segments) {
-        if (t >= seg.a && t <= seg.b) drawBubble(c, t, seg);
+        if (bt >= seg.a && bt <= seg.b) drawBubble(c, bt, seg);
       }
     }
 
     // --- Final (17.6 – 22 s)
-    const fa = clamp((t - 17.6) / .5);
+    const fa = clamp((bt - 17.6) / .5);
     if (fa > 0) {
       c.globalAlpha = fa;
       const s1 = easeOutBack(fa);
@@ -802,7 +821,7 @@
       glowText(c, '¡Feliz Navidad,', 0, 0, 92, { fill: '#fff', stroke: '#8e0b20' });
       c.restore();
 
-      const na = clamp((t - 18.1) / .6);
+      const na = clamp((bt - 18.1) / .6);
       if (na > 0) {
         c.globalAlpha = na;
         const nm = `${cfg.name}!`;
@@ -819,7 +838,7 @@
           star(c, sp.x, sp.y, sp.r * a); c.fill();
         }
       }
-      const sa = clamp((t - 19.3) / .6);
+      const sa = clamp((bt - 19.3) / .6);
       if (sa > 0 && cfg.signature) {
         c.globalAlpha = sa;
         glowText(c, cfg.signature, W / 2, 560, fitSize(c, cfg.signature, BODY_FONT, 800, 1000, 42), { font: BODY_FONT, weight: 800, fill: '#fff' });
@@ -831,7 +850,7 @@
     c.drawImage(vignette, 0, 0);
 
     // Fundido de entrada y salida
-    const fade = Math.max(1 - clamp(t / .6), clamp((t - (DURATION - .8)) / .8));
+    const fade = Math.max(1 - clamp(t / .6), clamp((t - (tl.total - .8)) / .8));
     if (fade > 0) { c.fillStyle = `rgba(0,0,0,${fade})`; c.fillRect(0, 0, W, H); }
     c.restore();
   }
@@ -845,8 +864,10 @@
     const greet = g ? `¡Hola, querid${g} ${name}!` : `¡Hola, ${name}!`;
     const msg = ($('mensaje').value.trim() || 'Me contaron que este año te portaste muy bien. ¡Ya tengo tu regalo listo en mi trineo!')
       .replace(/\{\s*nombre\s*\}/gi, name);
-    return {
+    const cfg = {
       name,
+      voiceMode: $('modoVoz').value,
+      spoken: { greet, msg, end: `¡Feliz Navidad, ${name}!` },
       signature: $('firma').value.trim(),
       music: $('musica').checked,
       volume: parseFloat($('volumen').value),
@@ -856,6 +877,55 @@
         { a: 11.6, b: 16.5, text: msg, big: false },
       ],
     };
+    cfg.tl = buildTimeline(null);
+    return cfg;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Línea de tiempo elástica: cada parte dura lo que necesite la voz.
+  // A/B = tiempos "de guion" (los que usa la animación), a/L = tiempos reales.
+  // ---------------------------------------------------------------------------
+  const GUION = [
+    { A: 0, B: 4.9, mode: 'fix' },
+    { A: 4.9, B: 7.9, mode: 'hold', k: 'laugh', lead: .25 },
+    { A: 7.9, B: 11.6, mode: 'hold', k: 'greet', lead: .3, talk: true },
+    { A: 11.6, B: 16.5, mode: 'hold', k: 'msg', lead: .35, talk: true },
+    { A: 16.5, B: 18.0, mode: 'fix' },
+    { A: 18.0, B: 22.0, mode: 'stretch', k: 'end', lead: .3, tail: 2.2 },
+  ];
+
+  function buildTimeline(clips) {
+    let a = 0;
+    const segs = [], voice = [], talk = [];
+    for (const g of GUION) {
+      const span = g.B - g.A;
+      let L = span;
+      const buf = clips && g.k && clips[g.k];
+      if (buf) {
+        L = Math.max(span, g.lead + buf.duration + (g.tail ?? .55));
+        voice.push({ buf, at: a + g.lead, fx: true });
+        if (g.talk) talk.push([a + g.lead, a + g.lead + buf.duration]);
+      }
+      segs.push({ ...g, a, L });
+      a += L;
+    }
+    return { segs, total: a, voice, talk };
+  }
+
+  // Pasa del tiempo real al tiempo "de guion" de la animación.
+  function toBase(tl, t) {
+    const last = tl.segs[tl.segs.length - 1];
+    for (const sg of tl.segs) {
+      if (t >= sg.a + sg.L && sg !== last) continue;
+      const span = sg.B - sg.A, d = clamp(t - sg.a, 0, sg.L);
+      if (sg.L - span < 1e-6) return sg.A + d;
+      if (sg.mode === 'stretch') return sg.A + d * span / sg.L;
+      const hold = .4;
+      if (d < span - hold) return sg.A + d;
+      if (d > sg.L - hold) return sg.B - (sg.L - d);
+      return sg.B - hold;
+    }
+    return t;
   }
 
   // ---------------------------------------------------------------------------
@@ -913,51 +983,84 @@
     nodes.push(src);
   }
 
+  // Cadena de efectos para la voz automática: más cuerpo y un poco de eco.
+  let reverbIR = null;
+  function makeSantaFx(ac, out) {
+    if (!reverbIR || reverbIR.sampleRate !== ac.sampleRate) {
+      const n = Math.round(ac.sampleRate * 1.3);
+      reverbIR = ac.createBuffer(2, n, ac.sampleRate);
+      const rnd = mulberry32(7);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = reverbIR.getChannelData(ch);
+        for (let i = 0; i < n; i++) d[i] = (rnd() * 2 - 1) * Math.pow(1 - i / n, 3);
+      }
+    }
+    const input = ac.createGain(); input.gain.value = 1.15;
+    const warm = ac.createBiquadFilter(); warm.type = 'lowshelf'; warm.frequency.value = 220; warm.gain.value = 5;
+    const soft = ac.createBiquadFilter(); soft.type = 'highshelf'; soft.frequency.value = 5000; soft.gain.value = -4;
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3;
+    const wet = ac.createGain(); wet.gain.value = .16;
+    const verb = ac.createConvolver(); verb.buffer = reverbIR;
+    input.connect(warm).connect(soft).connect(comp);
+    comp.connect(out);
+    comp.connect(verb).connect(wet).connect(out);
+    return input;
+  }
+
   function scheduleSoundtrack(ac, out, t0, cfg) {
     const nodes = [];
+    const total = cfg.tl.total;
+    const end = t0 + total;
     const music = ac.createGain();
     music.connect(out);
     const vol = cfg.music ? cfg.volume : 0;
     music.gain.setValueAtTime(vol, t0);
 
     if (cfg.music && vol > 0) {
-      // Melodía tipo campanita
-      let beat = 0;
-      for (const [n, d] of MELODY) {
-        const st = t0 + MUSIC_START + beat * BEAT, du = d * BEAT;
-        tone(ac, music, NOTE[n] * 2, st, du, 'triangle', .16, nodes);
-        tone(ac, music, NOTE[n] * 4, st, Math.min(du, .25), 'sine', .045, nodes);
-        beat += d;
+      // La canción dura ~21 s: se repite si el video es más largo.
+      const pass = 64 * BEAT;
+      for (let k = 0; MUSIC_START + k * pass < total - 1; k++) {
+        const p0 = t0 + MUSIC_START + k * pass;
+        let beat = 0;
+        for (const [n, d] of MELODY) {
+          const st = p0 + beat * BEAT, du = d * BEAT;
+          beat += d;
+          if (st > end - .3) break;
+          tone(ac, music, NOTE[n] * 2, st, du, 'triangle', .16, nodes);
+          tone(ac, music, NOTE[n] * 4, st, Math.min(du, .25), 'sine', .045, nodes);
+        }
+        BARS.forEach((ch, bar) => {
+          const [root, fifth, triad] = CHORDS[ch];
+          const b0 = p0 + bar * 4 * BEAT;
+          if (b0 > end - .3) return;
+          tone(ac, music, root, b0, BEAT * .9, 'sine', .22, nodes);
+          tone(ac, music, fifth, b0 + 2 * BEAT, BEAT * .9, 'sine', .2, nodes);
+          for (const off of [1, 3]) for (const f of triad) tone(ac, music, f, b0 + off * BEAT, BEAT * .5, 'triangle', .035, nodes);
+          for (let k2 = 0; k2 < 4; k2++) bell(ac, music, b0 + k2 * BEAT, k2 % 2 ? .05 : .09, nodes);
+        });
       }
-      // Bajo y acordes "um-pa"
-      BARS.forEach((ch, bar) => {
-        const [root, fifth, triad] = CHORDS[ch];
-        const b0 = t0 + MUSIC_START + bar * 4 * BEAT;
-        tone(ac, music, root, b0, BEAT * .9, 'sine', .22, nodes);
-        tone(ac, music, fifth, b0 + 2 * BEAT, BEAT * .9, 'sine', .2, nodes);
-        for (const off of [1, 3]) for (const f of triad) tone(ac, music, f, b0 + off * BEAT, BEAT * .5, 'triangle', .035, nodes);
-        for (let k = 0; k < 4; k++) bell(ac, music, b0 + k * BEAT, k % 2 ? .05 : .09, nodes);
-      });
     }
 
-    // Voz grabada
-    if (voiceBuffer) {
-      const src = ac.createBufferSource(); src.buffer = voiceBuffer;
-      const g = ac.createGain(); g.gain.value = 1.3;
-      src.connect(g).connect(out);
-      const vs = t0 + VOICE_START, vd = Math.min(voiceBuffer.duration, VOICE_MAX);
+    // Voces (automática o grabada); la música baja mientras habla.
+    const fx = cfg.tl.voice.some(v => v.fx) ? makeSantaFx(ac, out) : null;
+    for (const v of cfg.tl.voice) {
+      const src = ac.createBufferSource(); src.buffer = v.buf;
+      const vd = Math.min(v.buf.duration, v.max || Infinity);
+      const vs = t0 + v.at;
+      if (v.fx) src.connect(fx);
+      else { const g = ac.createGain(); g.gain.value = 1.3; src.connect(g).connect(out); }
       src.start(vs, 0, vd);
       nodes.push(src);
       if (vol > 0) {
-        music.gain.setValueAtTime(vol, vs - .4);
+        music.gain.setValueAtTime(vol, vs - .35);
         music.gain.linearRampToValueAtTime(vol * .22, vs);
         music.gain.setValueAtTime(vol * .22, vs + vd);
-        music.gain.linearRampToValueAtTime(vol, vs + vd + .6);
+        music.gain.linearRampToValueAtTime(vol, vs + vd + .5);
       }
     }
 
-    music.gain.setValueAtTime(vol, t0 + DURATION - 1.2);
-    music.gain.linearRampToValueAtTime(0, t0 + DURATION);
+    music.gain.setValueAtTime(vol, end - 1.2);
+    music.gain.linearRampToValueAtTime(0, end);
 
     return {
       stop() {
@@ -965,6 +1068,263 @@
         try { music.disconnect(); } catch (e) { /* nada */ }
       },
     };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Voz automática de Papá Noel: Piper (es_MX "ald") corriendo en el navegador.
+  // Primero intenta con los archivos de la carpeta ./voz/ y, si no están
+  // (o la página se abrió con doble clic), los baja de internet.
+  // ---------------------------------------------------------------------------
+  const VOZ_SRC = {
+    phon: ['./voz/', 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/'],
+    ort: ['./voz/', 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/'],
+    modelLocal: ['./voz/modelo-0.bin', './voz/modelo-1.bin'],
+    modelRemote: 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/es/es_MX/ald/medium/es_MX-ald-medium.onnx',
+    configLocal: './voz/modelo.json',
+    configRemote: 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/es/es_MX/ald/medium/es_MX-ald-medium.onnx.json',
+  };
+  // Ajustes de "voz de Papá Noel": más grave y un poco más lenta.
+  const SANTA_PITCH = 0.84;     // < 1 = más grave (también alarga un poco)
+  const SANTA_LENGTH = 0.9;     // < 1 = el modelo habla más rápido (compensa el pitch)
+
+  function loadScript(urls) {
+    return new Promise((resolve, reject) => {
+      const tryAt = (i) => {
+        if (i >= urls.length) { reject(new Error('No se pudo cargar ' + urls[0])); return; }
+        const s = document.createElement('script');
+        s.src = urls[i];
+        s.onload = () => resolve(urls[i]);
+        s.onerror = () => { s.remove(); tryAt(i + 1); };
+        document.head.append(s);
+      };
+      tryAt(0);
+    });
+  }
+
+  // Descarga con progreso; devuelve ArrayBuffer.
+  async function fetchBytes(url, onBytes) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`HTTP ${r.status} en ${url}`);
+    if (!r.body || !onBytes) return r.arrayBuffer();
+    const total = +r.headers.get('content-length') || 0;
+    const reader = r.body.getReader();
+    const parts = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value); got += value.length;
+      onBytes(got, total);
+    }
+    const out = new Uint8Array(got);
+    let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    return out.buffer;
+  }
+
+  async function firstOk(variants) {
+    let last;
+    for (const v of variants) {
+      try { return await v(); } catch (e) { last = e; }
+    }
+    throw last;
+  }
+
+  const SIZES = { phonWasm: 635212, phonData: 18077249, ort: 10595041, model: 63201294 };
+  const TOTAL_BYTES = SIZES.phonWasm + SIZES.phonData + SIZES.model;
+
+  const santaVoice = {
+    state: 'off',           // off | loading | ready | error
+    error: null,
+    progress: 0,
+    _loading: null,
+    _session: null, _cfg: null, _phonWasm: null, _phonData: null,
+    _cache: new Map(),
+    onChange: null,
+
+    _emit() { this.onChange && this.onChange(this); },
+
+    load() {
+      if (this._loading) return this._loading;
+      this.state = 'loading'; this.progress = 0; this._emit();
+      const got = { a: 0, b: 0, c: 0, d: 0 };
+      const prog = (k) => (n) => {
+        got[k] = n;
+        this.progress = Math.min(.99, (got.a + got.b + got.c + got.d) / TOTAL_BYTES);
+        this._emit();
+      };
+
+      this._loading = (async () => {
+        await Promise.all([
+          loadScript(VOZ_SRC.phon.map(b => b + 'piper_phonemize.js')),
+          loadScript(VOZ_SRC.ort.map(b => b + 'ort.wasm.min.js')),
+        ]);
+        const base = (list, file, k) => firstOk(list.map(b => () => fetchBytes(b + file, prog(k))));
+        const [phonWasm, phonData, ortBase, model, cfg] = await Promise.all([
+          base(VOZ_SRC.phon, 'piper_phonemize.wasm', 'a'),
+          base(VOZ_SRC.phon, 'piper_phonemize.data', 'b'),
+          // ONNX Runtime baja su .wasm solo: averiguamos desde dónde puede.
+          firstOk(VOZ_SRC.ort.map(b => async () => {
+            const r = await fetch(b + 'ort-wasm-simd.wasm', { method: 'HEAD' });
+            if (!r.ok) throw new Error('sin ' + b);
+            return new URL(b, location.href).href;
+          })),
+          firstOk([
+            async () => {
+              const sizes = [];
+              const bufs = [];
+              for (const u of VOZ_SRC.modelLocal) {
+                const b = await fetchBytes(u, (n) => prog('d')(sizes.reduce((x, y) => x + y, 0) + n));
+                sizes.push(b.byteLength); bufs.push(new Uint8Array(b));
+              }
+              const all = new Uint8Array(sizes.reduce((x, y) => x + y, 0));
+              let o = 0; for (const b of bufs) { all.set(b, o); o += b.length; }
+              return all.buffer;
+            },
+            () => fetchBytes(VOZ_SRC.modelRemote, prog('d')),
+          ]),
+          firstOk([
+            async () => JSON.parse(new TextDecoder().decode(await fetchBytes(VOZ_SRC.configLocal))),
+            async () => JSON.parse(new TextDecoder().decode(await fetchBytes(VOZ_SRC.configRemote))),
+          ]),
+        ]);
+        const ort = window.ort;
+        ort.env.wasm.numThreads = 1;
+        ort.env.wasm.wasmPaths = ortBase;
+        this._session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] });
+        this._cfg = cfg; this._phonWasm = phonWasm; this._phonData = phonData;
+        this.state = 'ready'; this.progress = 1; this._emit();
+      })().catch((e) => {
+        console.error(e);
+        this.state = 'error'; this.error = e; this._loading = null; this._emit();
+        throw e;
+      });
+      return this._loading;
+    },
+
+    async _phonemize(text) {
+      const lines = [];
+      const mod = await window.createPiperPhonemize({
+        wasmBinary: this._phonWasm,
+        getPreloadedPackage: () => this._phonData,
+        locateFile: (f) => f,
+        noInitialRun: true,
+        print: (l) => { try { lines.push(JSON.parse(l).phoneme_ids); } catch (e) { /* no es JSON */ } },
+        printErr: (e) => console.warn('[phonemize]', e),
+      });
+      mod.callMain(['-l', this._cfg.espeak.voice, '--input', JSON.stringify([{ text }]), '--espeak_data', '/espeak-ng-data']);
+      return lines;
+    },
+
+    // Devuelve un AudioBuffer con la frase dicha "a lo Papá Noel".
+    async speak(ac, text) {
+      text = text.trim();
+      const key = text;
+      if (this._cache.has(key)) return this._cache.get(key);
+      await this.load();
+      const ort = window.ort;
+      const inf = this._cfg.inference;
+      const sentences = await this._phonemize(text);
+      const chunks = [];
+      for (const ids of sentences) {
+        if (!ids || !ids.length) continue;
+        const feeds = {
+          input: new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
+          input_lengths: new ort.Tensor('int64', BigInt64Array.from([BigInt(ids.length)]), [1]),
+          scales: new ort.Tensor('float32', Float32Array.from([inf.noise_scale, inf.length_scale * SANTA_LENGTH, inf.noise_w]), [3]),
+        };
+        const res = await this._session.run(feeds);
+        chunks.push(res.output.data);
+      }
+      const sr = this._cfg.audio.sample_rate;
+      const gap = Math.round(sr * .18);
+      const len = chunks.reduce((a, c) => a + c.length, 0) + gap * Math.max(0, chunks.length - 1);
+      // Bajar la frecuencia de muestreo "declarada" hace la voz más grave.
+      const buf = ac.createBuffer(1, Math.max(1, len), Math.round(sr * SANTA_PITCH));
+      const ch = buf.getChannelData(0);
+      let o = 0, peak = 0;
+      chunks.forEach((c, i) => { ch.set(c, o); o += c.length + (i < chunks.length - 1 ? gap : 0); });
+      for (let i = 0; i < ch.length; i++) peak = Math.max(peak, Math.abs(ch[i]));
+      if (peak > 0) { const g = .9 / peak; for (let i = 0; i < ch.length; i++) ch[i] *= g; }
+      this._cache.set(key, buf);
+      return buf;
+    },
+  };
+
+  // Risa "¡Jo, jo, jo!" sintetizada (voz grave con la "h" aspirada).
+  let laughBuf = null;
+  function santaLaugh(ac) {
+    if (laughBuf) return laughBuf;
+    const sr = 22050, rnd = mulberry32(11);
+    const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.2;
+    const res = (x, f, bw) => {
+      const r = Math.exp(-Math.PI * bw / sr), th = 2 * Math.PI * f / sr;
+      const a1 = -2 * r * Math.cos(th), a2 = r * r, g = 1 - r;
+      const y = new Float32Array(x.length);
+      let y1 = 0, y2 = 0;
+      for (let i = 0; i < x.length; i++) { const v = g * x[i] - a1 * y1 - a2 * y2; y[i] = v; y2 = y1; y1 = v; }
+      return y;
+    };
+    const syl = (f0a, f0b, dur, vol) => {
+      const n = Math.round(dur * sr), x = new Float32Array(n);
+      let ph = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / sr;
+        const f0 = lerp(f0a, f0b, i / n) * (1 + .01 * Math.sin(2 * Math.PI * 5 * t));
+        ph += f0 / sr;
+        let src = 0;
+        for (let h = 1; h < 40 && h * f0 < sr / 2; h++) src += Math.sin(2 * Math.PI * h * ph) / Math.pow(h, 1.2);
+        const ev = Math.pow(clamp((t - .06) / .07), 2) * Math.pow(clamp((dur - t) / .14), 1.5);
+        const eh = clamp(t / .05) * clamp((.13 - t) / .06);
+        const nz = gauss();
+        x[i] = src * ev * .5 + nz * eh * .22 + nz * ev * .06;
+      }
+      const f1 = res(x, 600, 110), f2 = res(x, 1000, 130), f3 = res(x, 2600, 180), f4 = res(x, 3300, 250);
+      const y = new Float32Array(n);
+      for (let i = 0; i < n; i++) y[i] = (f1[i] + f2[i] * .8 + f3[i] * .15 + f4[i] * .08) * vol;
+      return y;
+    };
+    const parts = [syl(130, 112, .30, 1), syl(122, 104, .30, .95), syl(112, 88, .46, 1)];
+    const gap = Math.round(.07 * sr);
+    const total = parts.reduce((a, p) => a + p.length + gap, 0);
+    laughBuf = ac.createBuffer(1, total, sr);
+    const d = laughBuf.getChannelData(0);
+    let o = 0, peak = 0;
+    for (const p of parts) { d.set(p, o); o += p.length + gap; }
+    for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+    for (let i = 0; i < d.length; i++) d[i] *= .9 / peak;
+    return laughBuf;
+  }
+
+  // Prepara las voces de un video (puede tardar unos segundos).
+  async function prepareVoice(cfg) {
+    if (cfg.voiceMode === 'propia') {
+      if (voiceBuffer) cfg.tl.voice = [{ buf: voiceBuffer, at: VOICE_START, max: VOICE_MAX }];
+      return;
+    }
+    if (cfg.voiceMode !== 'auto') return;
+    const ac = getAudio();
+    await santaVoice.load();
+    const clips = {
+      laugh: santaLaugh(ac),
+      greet: await santaVoice.speak(ac, cfg.spoken.greet),
+      msg: await santaVoice.speak(ac, cfg.spoken.msg),
+      end: await santaVoice.speak(ac, cfg.spoken.end),
+    };
+    cfg.tl = buildTimeline(clips);
+  }
+
+  // Igual que prepareVoice, pero si la voz falla sigue sin voz y avisa.
+  let voiceFailWarned = false;
+  async function prepareVoiceSafe(cfg) {
+    try { await prepareVoice(cfg); return true; }
+    catch (e) {
+      console.error(e);
+      if (!voiceFailWarned) notify('No se pudo cargar la voz automática (revisá la conexión). El video se genera sin voz.');
+      voiceFailWarned = true;
+      cfg.tl = buildTimeline(null);
+      return false;
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -995,9 +1355,10 @@
 
     const loop = () => {
       const t = ac.currentTime - t0;
-      render(Math.max(0, Math.min(t, DURATION)), cfg);
-      onProgress && onProgress(clamp(t / DURATION));
-      if (t >= DURATION + .15) { session.stop('fin'); return; }
+      const total = cfg.tl.total;
+      render(Math.max(0, Math.min(t, total)), cfg);
+      onProgress && onProgress(clamp(t / total));
+      if (t >= total + .15) { session.stop('fin'); return; }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -1086,8 +1447,14 @@
   btnPreview.addEventListener('click', async () => {
     if (playing) { playing.stop('usuario'); return; }
     await getAudio().resume();
+    const cfg = getConfig();
+    if (cfg.voiceMode === 'auto' && santaVoice.state !== 'ready') {
+      setBusy('record');
+      btnPreview.textContent = 'Preparando la voz…';
+    }
+    await prepareVoiceSafe(cfg);
     setBusy('preview');
-    play({ onEnd: () => { setBusy(null); showStill(); } });
+    play({ cfg, onEnd: () => { setBusy(null); showStill(); } });
   });
 
   // Graba un video completo para una configuración y devuelve el archivo.
@@ -1158,9 +1525,10 @@
     $('lote').classList.remove('visible');
     progreso.classList.add('visible');
     barra.style.width = '0%';
-    progresoTexto.textContent = 'Grabando el video… no cambies de pestaña.';
-
     const cfg = getConfig();
+    if (cfg.voiceMode === 'auto') progresoTexto.textContent = 'Preparando la voz de Papá Noel…';
+    await prepareVoiceSafe(cfg);
+    progresoTexto.textContent = 'Grabando el video… no cambies de pestaña.';
     const res = await recordVideo(cfg, (p) => { barra.style.width = (p * 100).toFixed(1) + '%'; });
     const { blob, type, fileName } = res;
     if (lastUrl) URL.revokeObjectURL(lastUrl);
@@ -1210,7 +1578,7 @@
 
   function updateCount() {
     const n = parseNames($('listaNombres').value).length;
-    const secs = n * (DURATION + 1.5);
+    const secs = n * (DURATION + ($('modoVoz').value === 'auto' ? 8 : 1.5));
     const time = n ? (secs < 60 ? `${Math.ceil(secs)} s` : `${Math.ceil(secs / 60)} min`) : '—';
     $('cuentaNombres').textContent = `${n} ${n === 1 ? 'nombre' : 'nombres'} · tiempo estimado: ${time}` +
       (n > MAX_LOTE ? ` · máximo ${MAX_LOTE} por tanda` : '');
@@ -1270,12 +1638,15 @@
     for (let i = 0; i < items.length && !loteCancelado; i++) {
       const { li, e } = rows[i];
       li.className = 'actual';
-      e.textContent = 'Grabando…';
+      e.textContent = 'Preparando…';
       li.scrollIntoView({ block: 'nearest' });
       $('loteTitulo').textContent = `Generando ${i + 1} de ${items.length}…`;
       progresoTexto.textContent = `Grabando el video de ${items[i].name} (${i + 1} de ${items.length})… no cambies de pestaña.`;
 
       const cfg = getConfig(items[i]);
+      await prepareVoiceSafe(cfg);
+      if (loteCancelado) { li.className = ''; e.textContent = 'Cancelado'; break; }
+      e.textContent = 'Grabando…';
       let res;
       try {
         res = await recordVideo(cfg, (p) => {
@@ -1425,7 +1796,7 @@
       vozEstado.textContent = `Voz cargada: ${d.toFixed(1)} s` + (voiceBuffer.duration > VOICE_MAX ? ' (se usan los primeros 12 s)' : '') + '.';
       vozEstado.classList.remove('grabando');
     } else {
-      vozEstado.textContent = 'Sin voz: solo texto y música.';
+      vozEstado.textContent = 'Todavía no grabaste ni subiste un audio.';
     }
   }
 
@@ -1488,13 +1859,63 @@
     e.target.value = '';
   });
 
+  // ---------------------------------------------------------------------------
+  // Selector de voz y estado de la voz automática
+  // ---------------------------------------------------------------------------
+  function updateModeUI() {
+    const m = $('modoVoz').value;
+    $('panelAuto').hidden = m !== 'auto';
+    $('panelPropia').hidden = m !== 'propia';
+    updateCount();
+  }
+  $('modoVoz').addEventListener('change', () => {
+    updateModeUI();
+    if ($('modoVoz').value === 'auto') warmUpVoice();
+  });
+
+  santaVoice.onChange = (v) => {
+    const el = $('autoEstado');
+    el.classList.remove('grabando');
+    if (v.state === 'loading') el.textContent = `Descargando la voz de Papá Noel… ${Math.round(v.progress * 100)} %`;
+    else if (v.state === 'ready') el.textContent = 'Voz lista ✔';
+    else if (v.state === 'error') { el.textContent = 'No se pudo descargar la voz. Revisá la conexión y probá de nuevo.'; el.classList.add('grabando'); }
+  };
+
+  // Empieza a bajar la voz apenas la persona empieza a usar la app.
+  function warmUpVoice() {
+    if ($('modoVoz').value === 'auto' && santaVoice.state !== 'ready') santaVoice.load().catch(() => {});
+  }
+  ['nombre', 'listaNombres'].forEach(id => $(id).addEventListener('input', warmUpVoice, { once: true }));
+
+  let probarSrc = [];
+  $('btnProbarVoz').addEventListener('click', async () => {
+    const btn = $('btnProbarVoz');
+    const ac = getAudio(); await ac.resume();
+    probarSrc.forEach(s => { try { s.stop(); } catch (e) { /* nada */ } });
+    probarSrc = [];
+    btn.disabled = true;
+    const cfg = getConfig();
+    cfg.voiceMode = 'auto';
+    try { await prepareVoice(cfg); }
+    catch (e) { notify('No se pudo cargar la voz automática. Revisá la conexión.'); btn.disabled = false; return; }
+    btn.disabled = false;
+    const fx = makeSantaFx(ac, ac.destination);
+    let at = ac.currentTime + .1;
+    for (const v of cfg.tl.voice.slice(0, 3)) {
+      const src = ac.createBufferSource(); src.buffer = v.buf; src.connect(fx);
+      src.start(at); probarSrc.push(src);
+      at += v.buf.duration + .35;
+    }
+  });
+
   // Primer cuadro
+  updateModeUI();
   render(9.6, getConfig());
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(showStill);
 
   // Para pruebas automáticas
   updateCount();
-  window.__papaNoel = { render: (t) => render(t, getConfig()), DURATION, makeZip };
+  window.__papaNoel = { render: (t) => render(t, getConfig()), DURATION, makeZip, santaVoice, prepareVoice, getConfig, santaLaugh, getAudio };
 })();
 </script>
 </body>
